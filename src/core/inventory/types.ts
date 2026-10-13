@@ -50,3 +50,13 @@ export interface InventoryStats {
   byColumn: Record<string, number>;
   bySource: Record<string, number>;
 }
+
+export interface ContentManifest {
+  version: number;
+  generatedAt: string;
+  rootDir: string;
+  rulesVersion: number;
+  items: InventoryItem[];
+  errors: InventoryError[];
+  stats: InventoryStats;
+}
