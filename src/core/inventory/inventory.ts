@@ -39,3 +39,21 @@ function countBy(keys: Array<string | null>): Record<string, number> {
   return counts;
 }
 
+function buildStats(items: InventoryItem[], errors: InventoryError[], totalFiles: number): InventoryStats {
+  const warningCount = items.reduce((sum, item) => sum + item.warnings.length, 0);
+  return {
+    totalFiles,
+    parsed: items.length,
+    skipped: errors.length,
+    warningCount,
+    byYear: countBy(items.map((item) => (item.year === null ? null : String(item.year)))),
+    byColumn: countBy(items.map((item) => item.column)),
+    bySource: countBy(items.map((item) => item.source)),
+  };
+}
+
+export interface BuildOptions {
+  rootDir?: string;
+  generatedAt?: string;
+}
+
