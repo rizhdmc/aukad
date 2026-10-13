@@ -57,3 +57,26 @@ export interface BuildOptions {
   generatedAt?: string;
 }
 
+export function buildManifest(rules: ContentRules, options: BuildOptions = {}): ContentManifest {
+  validateRules(rules);
+  const rootDir = resolve(options.rootDir ?? rules.rootDir);
+  const files = scanMarkdownFiles(rootDir, rules.fileExtension);
+  const items: InventoryItem[] = [];
+  const errors: InventoryError[] = [];
+
+  for (const file of files) {
+    const result = parseFilename(file, rules);
+    if (result.ok) items.push(result.item);
+    else errors.push(result.error);
+  }
+
+  return {
+    version: rules.version,
+    generatedAt: options.generatedAt ?? new Date().toISOString(),
+    rootDir,
+    rulesVersion: rules.version,
+    items,
+    errors,
+    stats: buildStats(items, errors, files.length),
+  };
+}
