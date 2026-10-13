@@ -35,3 +35,18 @@ export type InventoryErrorCode =
   | 'malformed_filename'
   | 'empty_field';
 
+export interface InventoryError {
+  file: string;
+  code: InventoryErrorCode;
+  message: string;
+}
+
+export interface InventoryStats {
+  totalFiles: number;
+  parsed: number;
+  skipped: number;
+  warningCount: number;
+  byYear: Record<string, number>;
+  byColumn: Record<string, number>;
+  bySource: Record<string, number>;
+}
