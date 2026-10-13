@@ -20,3 +20,18 @@ export interface InventoryWarning {
   message: string;
 }
 
+export interface InventoryItem {
+  file: string;
+  year: number | null;
+  column: string;
+  topic: string;
+  source: string;
+  warnings: InventoryWarning[];
+}
+
+export type InventoryErrorCode =
+  | 'empty_filename'
+  | 'invalid_extension'
+  | 'malformed_filename'
+  | 'empty_field';
+
