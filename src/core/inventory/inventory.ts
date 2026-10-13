@@ -80,3 +80,23 @@ export function buildManifest(rules: ContentRules, options: BuildOptions = {}): 
     stats: buildStats(items, errors, files.length),
   };
 }
+
+export function writeManifest(manifest: ContentManifest, outputPath: string): void {
+  const target = isAbsolute(outputPath) ? outputPath : resolve(outputPath);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+}
+
+export interface RunOptions extends BuildOptions {
+  configPath?: string;
+  outputPath?: string;
+}
+
+export function runInventory(options: RunOptions = {}): ContentManifest {
+  const configPath = resolve(options.configPath ?? 'config/content-rules.json');
+  const rules = loadRules(configPath);
+  const manifest = buildManifest(rules, options);
+  const outputPath = options.outputPath ?? rules.outputPath;
+  writeManifest(manifest, outputPath);
+  return manifest;
+}
