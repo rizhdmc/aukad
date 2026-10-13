@@ -52,3 +52,83 @@ export function validateRules(rules: ContentRules): void {
   }
 }
 
+export function parseFilename(filename: string, rules: ContentRules): ParseResult {
+  validateRules(rules);
+  if (typeof filename !== 'string' || filename.trim() === '') {
+    return {
+      ok: false,
+      error: { file: filename ?? '', code: 'empty_filename', message: 'Filename is empty' },
+    };
+  }
+
+  const f = rules.filename;
+  const ext = rules.fileExtension.toLowerCase();
+  if (!filename.toLowerCase().endsWith(ext)) {
+    return {
+      ok: false,
+      error: {
+        file: filename,
+        code: 'invalid_extension',
+        message: 'Expected extension ' + ext,
+      },
+    };
+  }
+
+  const base = filename.slice(0, -ext.length);
+  const match = buildPattern(f).exec(base);
+  if (!match || !match.groups) {
+    return {
+      ok: false,
+      error: {
+        file: filename,
+        code: 'malformed_filename',
+        message: 'Filename does not match expected "<year><column>' + f.columnSeparator +
+          '<topic>' + f.sourceSeparator + '<source>' + ext + '" layout',
+      },
+    };
+  }
+
+  const column = match.groups.column.trim();
+  const topic = match.groups.topic.trim();
+  const source = match.groups.source.trim();
+  if (!column || !topic || !source) {
+    return {
+      ok: false,
+      error: {
+        file: filename,
+        code: 'empty_field',
+        message: 'Column, topic or source is empty',
+      },
+    };
+  }
+
+  const warnings: InventoryWarning[] = [];
+  const rawYear = match.groups.year;
+  let year: number | null = null;
+  if (rawYear === undefined) {
+    warnings.push({
+      code: 'missing_year',
+      message: 'Filename has no ' + f.yearDigits + '-digit year prefix',
+    });
+  } else {
+    year = Number(rawYear);
+    if (year < f.minYear || year > f.maxYear) {
+      warnings.push({
+        code: 'year_out_of_range',
+        message: 'Year ' + year + ' is outside [' + f.minYear + ', ' + f.maxYear + ']',
+      });
+    }
+  }
+
+  if (/^\d/.test(column)) {
+    warnings.push({
+      code: 'suspicious_year_prefix',
+      message: 'Column "' + column + '" starts with digits and may contain a truncated year',
+    });
+  }
+
+  return {
+    ok: true,
+    item: { file: filename, year, column, topic, source, warnings },
+  };
+}
