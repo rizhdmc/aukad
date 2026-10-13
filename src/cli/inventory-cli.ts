@@ -14,3 +14,34 @@ Options:
   --help, -h         Show this help
 `;
 
+interface CliOptions {
+  root?: string;
+  config: string;
+  output?: string;
+  strict: boolean;
+  dryRun: boolean;
+  help: boolean;
+}
+
+export function parseCliArgs(argv: string[]): CliOptions {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      root: { type: 'string' },
+      config: { type: 'string', default: 'config/content-rules.json' },
+      output: { type: 'string' },
+      strict: { type: 'boolean', default: false },
+      'dry-run': { type: 'boolean', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+    allowPositionals: false,
+  });
+  return {
+    root: values.root,
+    config: values.config ?? 'config/content-rules.json',
+    output: values.output,
+    strict: values.strict ?? false,
+    dryRun: values['dry-run'] ?? false,
+    help: values.help ?? false,
+  };
+}
