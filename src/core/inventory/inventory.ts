@@ -21,3 +21,21 @@ export function loadRules(configPath: string): ContentRules {
   validateRules(raw as ContentRules);
   return raw as ContentRules;
 }
+
+export function scanMarkdownFiles(rootDir: string, extension: string): string[] {
+  const ext = extension.toLowerCase();
+  return readdirSync(rootDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(ext))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+function countBy(keys: Array<string | null>): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const key of keys) {
+    if (key === null) continue;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
