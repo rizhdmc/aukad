@@ -81,3 +81,12 @@ export function main(argv: string[] = process.argv.slice(2)): number {
     return 1;
   }
 }
+
+function formatSummary(manifest: { stats: { totalFiles: number; parsed: number; skipped: number; warningCount: number } }, target: string): string {
+  const s = manifest.stats;
+  return `Inventory: ${s.totalFiles} files, ${s.parsed} parsed, ${s.skipped} skipped, ${s.warningCount} warnings -> ${target}`;
+}
+
+if (process.argv[1] && process.argv[1].endsWith('inventory-cli.ts')) {
+  process.exitCode = main();
+}
