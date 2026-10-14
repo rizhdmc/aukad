@@ -45,3 +45,39 @@ export function parseCliArgs(argv: string[]): CliOptions {
     help: values.help ?? false,
   };
 }
+
+export function main(argv: string[] = process.argv.slice(2)): number {
+  let options: CliOptions;
+  try {
+    options = parseCliArgs(argv);
+  } catch (error) {
+    process.stderr.write(`Invalid arguments: ${(error as Error).message}\n${HELP}`);
+    return 2;
+  }
+
+  if (options.help) {
+    process.stdout.write(HELP);
+    return 0;
+  }
+
+  try {
+    const rules = loadRules(options.config);
+    const strict = options.strict || rules.strict;
+    if (options.dryRun) {
+      const manifest = buildManifest(rules, { rootDir: options.root });
+      process.stdout.write(formatSummary(manifest, 'dry-run') + '\n');
+      return strict && manifest.errors.length > 0 ? 1 : 0;
+    }
+
+    const manifest = runInventory({
+      configPath: options.config,
+      rootDir: options.root,
+      outputPath: options.output,
+    });
+    process.stdout.write(formatSummary(manifest, options.output ?? rules.outputPath) + '\n');
+    return strict && manifest.errors.length > 0 ? 1 : 0;
+  } catch (error) {
+    process.stderr.write(`Inventory failed: ${(error as Error).message}\n`);
+    return 1;
+  }
+}
