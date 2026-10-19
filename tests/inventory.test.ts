@@ -17,3 +17,18 @@ function makeTempDir(): string {
 after(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
+
+const rules: ContentRules = {
+  version: 1,
+  rootDir: '.',
+  outputPath: 'content-manifest.json',
+  fileExtension: '.md',
+  filename: {
+    columnSeparator: '：',
+    sourceSeparator: '-',
+    yearDigits: 4,
+    minYear: 2000,
+    maxYear: 2100,
+  },
+  strict: false,
+};
