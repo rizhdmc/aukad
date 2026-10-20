@@ -20,3 +20,18 @@
 └── CHANGELOG.md
 ```
 
+## 环境要求
+
+- Node.js >= 22.18（支持 `--experimental-strip-types` 内建能力 / 原生运行 `.ts`）
+
+无需安装第三方依赖。
+
+## 安装
+
+克隆仓库并进入目录即可（无需 `npm install`）：
+
+```bash
+git clone <repository-url>
+cd aukad
+```
+
