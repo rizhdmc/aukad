@@ -35,3 +35,28 @@ git clone <repository-url>
 cd aukad
 ```
 
+## 运行
+
+```bash
+npm run inventory
+# 等价于：node src/cli/inventory-cli.ts
+```
+
+可用选项：
+
+| 选项 | 说明 |
+| --- | --- |
+| `--root <dir>` | 覆盖扫描根目录 |
+| `--config <path>` | 规则配置文件路径（默认 `config/content-rules.json`） |
+| `--output <path>` | 清单输出路径（默认读取配置中的 `outputPath`） |
+| `--strict` | 存在无法解析文件时以退出码 1 结束 |
+| `--dry-run` | 仅输出统计摘要，不写文件 |
+| `--help`, `-h` | 显示帮助 |
+
+示例：
+
+```bash
+node src/cli/inventory-cli.ts --dry-run --strict
+node src/cli/inventory-cli.ts --root . --output ./content-manifest.json
+```
+
