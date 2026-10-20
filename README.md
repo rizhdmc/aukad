@@ -60,3 +60,11 @@ node src/cli/inventory-cli.ts --dry-run --strict
 node src/cli/inventory-cli.ts --root . --output ./content-manifest.json
 ```
 
+## 文件名约定
+
+默认格式：`<年份><栏目>：<主题>-<来源>.md`（来源分隔符按最后一个 `-` 切分，主题中允许包含 `-`）。
+
+- 年份：4 位数字，范围 `[2000, 2100]`，缺失或越界时记录警告而非丢弃文件
+- 栏目、主题、来源：均不能为空
+- 分隔符与范围可在 `config/content-rules.json` 中调整
+
