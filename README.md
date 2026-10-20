@@ -68,3 +68,18 @@ node src/cli/inventory-cli.ts --root . --output ./content-manifest.json
 - 栏目、主题、来源：均不能为空
 - 分隔符与范围可在 `config/content-rules.json` 中调整
 
+## 清单结构
+
+`content-manifest.json` 包含：
+
+- `version` / `rulesVersion` / `generatedAt` / `rootDir`：元信息
+- `items[]`：每个文件的 `file`、`year`、`column`、`topic`、`source`、`warnings`
+- `errors[]`：解析失败的文件及错误码（`malformed_filename`、`empty_field`、`invalid_extension`、`empty_filename`）
+- `stats`：总数、成功/跳过数、警告数及 `byYear` / `byColumn` / `bySource` 分组统计
+
+## 测试
+
+```bash
+npm test
+# 等价于：node --test tests/*.test.ts
+```
