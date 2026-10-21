@@ -79,3 +79,19 @@ export function extractDocumentMetadata(fields: Record<string, string>): Documen
     migrated_from: fields.migrated_from,
   };
 }
+
+/** Build the full migrated Markdown document while preserving the original body verbatim. */
+export function createMigratedDocument(metadata: DocumentMetadata, originalBody: string): string {
+  const frontmatter = serializeFrontmatter({
+    title: metadata.title,
+    original_title: metadata.original_title,
+    year: metadata.year,
+    column: metadata.column,
+    topic: metadata.topic,
+    source: metadata.source,
+    slug: metadata.slug,
+    migrated_from: metadata.migrated_from,
+  });
+  const body = originalBody.replace(/^\uFEFF/, '').replace(/^\n+/, '');
+  return `${frontmatter}\n\n${body}${body.endsWith('\n') ? '' : '\n'}`;
+}
