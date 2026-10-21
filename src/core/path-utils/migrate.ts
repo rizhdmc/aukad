@@ -139,3 +139,25 @@ export function requireReadDir(dir: string): string[] {
     return [];
   }
 }
+
+function parseMigratedBody(content: string): string {
+  try {
+    return parseFrontmatter(content).body;
+  } catch {
+    return content;
+  }
+}
+
+export interface ApplyMigrationOptions {
+  rootDir: string;
+  mapPath: string;
+  dryRun?: boolean;
+  deleteLegacy?: boolean;
+}
+
+export interface ApplyMigrationResult {
+  migrated: number;
+  skipped: number;
+  deleted: number;
+  entries: MigrationEntry[];
+}
