@@ -43,3 +43,16 @@ export function parseFrontmatter(content: string): ParsedDocument {
   }
   return { fields, body: lines.slice(end + 1).join('\n').replace(/^\n/, ''), hasFrontmatter: true };
 }
+
+/** Serialize metadata as YAML-subset frontmatter with safe double-quoted strings. */
+export function serializeFrontmatter(fields: Record<string, string | number>): string {
+  const lines = [FRONTMATTER_DELIMITER];
+  for (const [key, value] of Object.entries(fields)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+      throw new TypeError(`Invalid frontmatter key: "${key}"`);
+    }
+    lines.push(`${key}: ${JSON.stringify(String(value))}`);
+  }
+  lines.push(FRONTMATTER_DELIMITER);
+  return lines.join('\n');
+}
