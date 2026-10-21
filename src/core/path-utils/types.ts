@@ -50,3 +50,19 @@ export interface PathResolution {
   error?: PathError;
 }
 
+export interface DocumentMetadata {
+  title: string;
+  original_title: string;
+  year: number;
+  column: string;
+  topic: string;
+  source: string;
+  slug: string;
+  migrated_from: string;
+}
+
+export interface ParsedDocument {
+  fields: Record<string, string>;
+  body: string;
+  hasFrontmatter: boolean;
+}
