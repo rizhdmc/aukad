@@ -22,3 +22,110 @@ export interface MigrationPlan {
 }
 
 /** Build a deterministic migration plan from the legacy root Markdown files. */
+export function buildMigrationPlan(options: MigrationPlanOptions): MigrationPlan {
+  validateRules(options.rules);
+  const rootDir = resolve(options.rootDir ?? options.rules.rootDir);
+  const contentDir = normalizeRelativePath(options.contentDir ?? DEFAULT_CONTENT_DIR);
+  if (!contentDir) {
+    throw new TypeError('contentDir must be a safe relative path');
+  }
+  const ext = options.rules.fileExtension.toLowerCase();
+  const entries: MigrationEntry[] = [];
+  const documents: MigrationPlan['documents'] = [];
+  const seenLegacy = new Set<string>();
+  const seenNew = new Set<string>();
+
+  const filenames = Array.from(new Set([
+    ...requireReadDir(rootDir),
+    ...requireReadDir(resolve(rootDir, contentDir)),
+  ])).sort();
+
+  for (const filename of filenames) {
+    if (!filename.toLowerCase().endsWith(ext)) continue;
+    const parsed = parseFilename(filename, options.rules);
+    if (!parsed.ok) continue;
+    const item: InventoryItem = parsed.item;
+    const legacyPath = filename;
+    if (seenLegacy.has(legacyPath)) continue;
+
+    const slug = buildContentSlug({
+      year: item.year ?? 0,
+      column: item.column,
+      topic: item.topic,
+      source: item.source,
+    }, legacyPath);
+    const newPath = `${contentDir}/${item.year === null ? 'undated' : String(item.year)}/${slug}${ext}`;
+    if (seenNew.has(newPath)) {
+      throw new Error(`Slug collision while planning migration: "${newPath}"`);
+    }
+    seenLegacy.add(legacyPath);
+    seenNew.add(newPath);
+
+    const originalTitle = filename.slice(0, -ext.length);
+    const metadata = {
+      title: originalTitle,
+      original_title: originalTitle,
+      year: item.year ?? 0,
+      column: item.column,
+      topic: item.topic,
+      source: item.source,
+      slug,
+      migrated_from: legacyPath,
+    };
+
+    const legacyFile = resolve(rootDir, legacyPath);
+    const migratedFile = resolve(rootDir, newPath);
+    const body = existsSync(legacyFile)
+      ? readFileSync(legacyFile, 'utf8')
+      : existsSync(migratedFile)
+        ? parseMigratedBody(readFileSync(migratedFile, 'utf8'))
+        : '';
+    let content: string;
+    try {
+      const parsedExisting = parseFrontmatter(body);
+      content = parsedExisting.hasFrontmatter
+        ? body
+        : createMigratedDocument(extractDocumentMetadata(metadata as unknown as Record<string, string>), body);
+    } catch {
+      content = createMigratedDocument(extractDocumentMetadata(metadata as unknown as Record<string, string>), body);
+    }
+
+    entries.push({
+      legacyPath,
+      newPath,
+      originalTitle,
+      year: item.year ?? 0,
+      column: item.column,
+      topic: item.topic,
+      source: item.source,
+      slug,
+    });
+    documents.push({ legacyPath, newPath, content });
+  }
+
+  entries.sort((a, b) => a.legacyPath.localeCompare(b.legacyPath, 'zh-CN'));
+  documents.sort((a, b) => a.legacyPath.localeCompare(b.legacyPath, 'zh-CN'));
+  const byLegacyPath: Record<string, string> = {};
+  const byNewPath: Record<string, string> = {};
+  for (const entry of entries) {
+    byLegacyPath[entry.legacyPath] = entry.newPath;
+    byNewPath[entry.newPath] = entry.legacyPath;
+  }
+
+  return {
+    rootDir,
+    contentDir,
+    map: {
+      version: 1,
+      generatedAt: options.generatedAt ?? new Date().toISOString(),
+      rulesVersion: options.rules.version,
+      contentDir,
+      slugStrategy: '<year>-<column>-<topic>-<sha256(legacyPath)[0..8]>',
+      count: entries.length,
+      entries,
+      byLegacyPath,
+      byNewPath,
+    },
+    documents,
+  };
+}
