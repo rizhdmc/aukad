@@ -24,3 +24,18 @@ export interface MigrationMap {
   byNewPath: Record<string, string>;
 }
 
+export type PathErrorCode =
+  | 'invalid_path'
+  | 'unsafe_path'
+  | 'invalid_extension'
+  | 'duplicate_entry'
+  | 'not_found';
+
+export interface PathError {
+  code: PathErrorCode;
+  message: string;
+  input: string;
+}
+
+export type PathMatchKind = 'legacy' | 'canonical' | 'convention';
+
