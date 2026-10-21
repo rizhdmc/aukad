@@ -12,3 +12,15 @@ export interface MigrationEntry {
   slug: string;
 }
 
+export interface MigrationMap {
+  version: number;
+  generatedAt: string;
+  rulesVersion: number;
+  contentDir: string;
+  slugStrategy: string;
+  count: number;
+  entries: MigrationEntry[];
+  byLegacyPath: Record<string, string>;
+  byNewPath: Record<string, string>;
+}
+
