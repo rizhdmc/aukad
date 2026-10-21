@@ -129,3 +129,13 @@ export function buildMigrationPlan(options: MigrationPlanOptions): MigrationPlan
     documents,
   };
 }
+
+export function requireReadDir(dir: string): string[] {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+}
