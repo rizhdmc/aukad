@@ -39,3 +39,14 @@ export interface PathError {
 
 export type PathMatchKind = 'legacy' | 'canonical' | 'convention';
 
+export interface PathResolution {
+  ok: boolean;
+  input: string;
+  legacyPath?: string;
+  newPath?: string;
+  originalTitle?: string;
+  year?: number;
+  kind?: PathMatchKind;
+  error?: PathError;
+}
+
