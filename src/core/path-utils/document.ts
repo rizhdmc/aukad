@@ -56,3 +56,26 @@ export function serializeFrontmatter(fields: Record<string, string | number>): s
   lines.push(FRONTMATTER_DELIMITER);
   return lines.join('\n');
 }
+
+export function extractDocumentMetadata(fields: Record<string, string>): DocumentMetadata {
+  const required = ['original_title', 'year', 'column', 'topic', 'source', 'slug', 'migrated_from'] as const;
+  for (const key of required) {
+    if (typeof fields[key] !== 'string' || fields[key].trim() === '') {
+      throw new Error(`Missing required document metadata: ${key}`);
+    }
+  }
+  const year = Number(fields.year);
+  if (!Number.isInteger(year) || String(year) !== fields.year.trim()) {
+    throw new Error(`Invalid year in document metadata: "${fields.year}"`);
+  }
+  return {
+    title: fields.title ?? fields.original_title,
+    original_title: fields.original_title,
+    year,
+    column: fields.column,
+    topic: fields.topic,
+    source: fields.source,
+    slug: fields.slug,
+    migrated_from: fields.migrated_from,
+  };
+}
