@@ -158,3 +158,43 @@ export function resolveContentPath(input: string, map: MigrationMap, extension =
 
   return fail(input, 'not_found', 'No migration entry or canonical convention matches this path');
 }
+
+export function resolveLegacyPath(legacyPath: string, map: MigrationMap): PathResolution {
+  const normalized = normalizeRelativePath(legacyPath);
+  if (normalized && Object.prototype.hasOwnProperty.call(map.byLegacyPath, normalized)) {
+    return resolveContentPath(normalized, map);
+  }
+  return fail(legacyPath, 'not_found', 'Legacy path is not present in the migration map');
+}
+
+export function resolveCanonicalPath(newPath: string, map: MigrationMap): PathResolution {
+  const normalized = normalizeRelativePath(newPath);
+  if (normalized && Object.prototype.hasOwnProperty.call(map.byNewPath, normalized)) {
+    return resolveContentPath(normalized, map);
+  }
+  return fail(newPath, 'not_found', 'Canonical path is not present in the migration map');
+}
+
+export function getNewPath(legacyPath: string, map: MigrationMap): string | null {
+  const normalized = normalizeRelativePath(legacyPath);
+  return normalized ? (map.byLegacyPath[normalized] ?? null) : null;
+}
+
+export function getLegacyPath(newPath: string, map: MigrationMap): string | null {
+  const normalized = normalizeRelativePath(newPath);
+  return normalized ? (map.byNewPath[normalized] ?? null) : null;
+}
+
+export function listYears(map: MigrationMap): number[] {
+  return Array.from(new Set(map.entries.map((entry) => entry.year))).sort((a, b) => a - b);
+}
+
+export function listByYear(map: MigrationMap, year: number): MigrationEntry[] {
+  return map.entries.filter((entry) => entry.year === year);
+}
+
+/** Verify that a canonical filename's embedded hash matches its legacy path. */
+export function verifiesSlugHash(entry: MigrationEntry): boolean {
+  const expected = shortHash(entry.legacyPath);
+  return entry.slug.endsWith('-' + expected);
+}
