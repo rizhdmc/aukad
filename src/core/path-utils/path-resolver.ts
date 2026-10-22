@@ -42,3 +42,52 @@ function isValidEntry(entry: unknown): entry is MigrationEntry {
     typeof e.column === 'string' && typeof e.topic === 'string' && typeof e.source === 'string'
   );
 }
+
+/** Validate a parsed migration map and rebuild its lookup indexes defensively. */
+export function validateMigrationMap(raw: unknown): MigrationMap {
+  if (!raw || typeof raw !== 'object') {
+    throw new TypeError('Migration map must be an object');
+  }
+  const map = raw as Record<string, unknown>;
+  if (!Array.isArray(map.entries)) {
+    throw new TypeError('Migration map must define an "entries" array');
+  }
+  const contentDir = typeof map.contentDir === 'string' ? normalizeRelativePath(map.contentDir) : DEFAULT_CONTENT_DIR;
+  if (!contentDir) {
+    throw new TypeError('Migration map contentDir must be a safe relative path');
+  }
+  const byLegacyPath: Record<string, string> = {};
+  const byNewPath: Record<string, string> = {};
+  for (const entry of map.entries) {
+    if (!isValidEntry(entry)) {
+      throw new TypeError('Migration map contains an invalid entry');
+    }
+    const legacyPath = normalizeRelativePath(entry.legacyPath);
+    const newPath = normalizeRelativePath(entry.newPath);
+    if (!legacyPath || !newPath) {
+      throw new TypeError(`Migration map entry has unsafe path: "${entry.legacyPath}" -> "${entry.newPath}"`);
+    }
+    if (!entry.newPath.startsWith(contentDir + '/')) {
+      throw new TypeError(`Migration map entry is outside the content directory: "${entry.newPath}"`);
+    }
+    if (Object.prototype.hasOwnProperty.call(byLegacyPath, legacyPath)) {
+      throw new TypeError(`Duplicate legacyPath in migration map: "${legacyPath}"`);
+    }
+    if (Object.prototype.hasOwnProperty.call(byNewPath, newPath)) {
+      throw new TypeError(`Duplicate newPath in migration map: "${newPath}"`);
+    }
+    byLegacyPath[legacyPath] = newPath;
+    byNewPath[newPath] = legacyPath;
+  }
+  return {
+    version: typeof map.version === 'number' ? map.version : 1,
+    generatedAt: typeof map.generatedAt === 'string' ? map.generatedAt : '',
+    rulesVersion: typeof map.rulesVersion === 'number' ? map.rulesVersion : 1,
+    contentDir,
+    slugStrategy: typeof map.slugStrategy === 'string' ? map.slugStrategy : '<year>-<column>-<topic>-<hash8>',
+    count: map.entries.length,
+    entries: map.entries,
+    byLegacyPath,
+    byNewPath,
+  };
+}
