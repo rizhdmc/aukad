@@ -91,3 +91,27 @@ export function validateMigrationMap(raw: unknown): MigrationMap {
     byNewPath,
   };
 }
+
+export function loadMigrationMap(mapPath: string = DEFAULT_MIGRATION_MAP_PATH): MigrationMap {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(mapPath, 'utf8'));
+  } catch (error) {
+    throw new Error(`Unable to read migration map "${mapPath}": ${(error as Error).message}`, { cause: error });
+  }
+  return validateMigrationMap(raw);
+}
+
+function indexOfEntry(map: MigrationMap, input: string): MigrationEntry | undefined {
+  const normalized = normalizeRelativePath(input);
+  if (!normalized) return undefined;
+  const canonical = map.byLegacyPath[normalized];
+  if (canonical) return map.entries.find((entry) => entry.newPath === canonical);
+  if (map.byNewPath[normalized]) return map.entries.find((entry) => entry.newPath === normalized);
+  return undefined;
+}
+
+/**
+ * Resolve either a legacy root filename, a migrated canonical path, or a
+ * convention-based content path to its canonical location and metadata.
+ */
