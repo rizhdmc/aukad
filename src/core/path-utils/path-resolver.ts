@@ -115,3 +115,46 @@ function indexOfEntry(map: MigrationMap, input: string): MigrationEntry | undefi
  * Resolve either a legacy root filename, a migrated canonical path, or a
  * convention-based content path to its canonical location and metadata.
  */
+export function resolveContentPath(input: string, map: MigrationMap, extension = '.md'): PathResolution {
+  if (typeof input !== 'string' || input.trim() === '') {
+    return fail(input ?? '', 'invalid_path', 'Path is empty');
+  }
+  const normalized = normalizeRelativePath(input);
+  if (normalized === null) {
+    return fail(input, 'unsafe_path', 'Path must be a safe relative path without traversal');
+  }
+  if (!normalized.toLowerCase().endsWith(extension.toLowerCase())) {
+    return fail(input, 'invalid_extension', `Expected extension ${extension}`);
+  }
+
+  const entry = indexOfEntry(map, normalized);
+  if (entry) {
+    const isLegacy = Object.prototype.hasOwnProperty.call(map.byLegacyPath, normalized);
+    return {
+      ok: true,
+      input,
+      legacyPath: entry.legacyPath,
+      newPath: entry.newPath,
+      originalTitle: entry.originalTitle,
+      year: entry.year,
+      kind: isLegacy ? 'legacy' : 'canonical',
+    };
+  }
+
+  const yearMatch = /^(\d{4})\/([^/]+)$/.exec(normalized.slice(map.contentDir.length + 1));
+  if (normalized.startsWith(map.contentDir + '/') && yearMatch) {
+    const year = Number(yearMatch[1]);
+    const base = yearMatch[2].slice(0, -extension.length);
+    if (base.startsWith(yearMatch[1] + '-') && /-[0-9a-f]{8}$/.test(base)) {
+      return {
+        ok: true,
+        input,
+        newPath: normalized,
+        year,
+        kind: 'convention',
+      };
+    }
+  }
+
+  return fail(input, 'not_found', 'No migration entry or canonical convention matches this path');
+}
