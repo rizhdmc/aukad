@@ -161,3 +161,44 @@ export interface ApplyMigrationResult {
   deleted: number;
   entries: MigrationEntry[];
 }
+
+/** Apply a validated migration plan: write canonical files + map, optionally remove legacy files. */
+export function applyMigrationPlan(plan: MigrationPlan, options: ApplyMigrationOptions): ApplyMigrationResult {
+  const rootDir = resolve(options.rootDir);
+  const mapPath = resolve(options.mapPath);
+  const validated = validateMigrationMap(plan.map);
+  let migrated = 0;
+  let skipped = 0;
+  let deleted = 0;
+
+  for (const doc of plan.documents) {
+    const target = resolve(rootDir, doc.newPath);
+    if (!target.startsWith(rootDir + '\\') && !target.startsWith(rootDir + '/')) {
+      throw new Error(`Refusing to write outside root: "${doc.newPath}"`);
+    }
+    const source = resolve(rootDir, doc.legacyPath);
+    if (existsSync(target)) {
+      skipped++;
+    } else {
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, doc.content, 'utf8');
+      migrated++;
+    }
+    if (options.deleteLegacy && existsSync(source) && source !== target) {
+      if (existsSync(target)) {
+        renameSync(source, target);
+      }
+      deleted++;
+    }
+  }
+
+  if (!options.dryRun) {
+    mkdirSync(dirname(mapPath), { recursive: true });
+    writeFileSync(mapPath, JSON.stringify(validated, null, 2) + '\n', 'utf8');
+  }
+  return { migrated, skipped, deleted, entries: validated.entries };
+}
+
+export function getLegacyTitle(legacyPath: string, rules: ContentRules): string {
+  return basename(legacyPath).slice(0, -rules.fileExtension.length);
+}
