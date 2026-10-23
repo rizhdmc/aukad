@@ -20,3 +20,20 @@ export function slugify(text: string, maxLength = 40): string {
   return chars.slice(0, maxLength).join('').replace(/-+$/g, '') || 'untitled';
 }
 
+export interface SlugParts {
+  year: number;
+  column: string;
+  topic: string;
+  source: string;
+}
+
+/** Build a canonical slug: <year>-<column>-<topic>-<hash8-of-legacy-filename>. */
+export function buildContentSlug(parts: SlugParts, legacyPath: string, options: { maxColumn?: number; maxTopic?: number; hashLength?: number } = {}): string {
+  if (!Number.isInteger(parts.year) || parts.year < 0) {
+    throw new RangeError('Slug year must be a non-negative integer');
+  }
+  const column = slugify(parts.column, options.maxColumn ?? 20);
+  const topic = slugify(parts.topic, options.maxTopic ?? 40);
+  const hash = shortHash(legacyPath, options.hashLength ?? 8);
+  return `${parts.year}-${column}-${topic}-${hash}`;
+}
