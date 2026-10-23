@@ -9,3 +9,14 @@ export function shortHash(input: string, length = 8): string {
 }
 
 /** Normalize arbitrary text into a predictable, filesystem-safe Unicode slug. */
+export function slugify(text: string, maxLength = 40): string {
+  const normalized = text.normalize('NFKC').toLowerCase();
+  const cleaned = normalized
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  if (!cleaned) return 'untitled';
+  const chars = Array.from(cleaned);
+  if (chars.length <= maxLength) return cleaned;
+  return chars.slice(0, maxLength).join('').replace(/-+$/g, '') || 'untitled';
+}
+
