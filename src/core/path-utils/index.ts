@@ -24,3 +24,13 @@ export {
   parseFrontmatter,
   serializeFrontmatter,
 } from './document.ts';
+export type {
+  DocumentMetadata,
+  MigrationEntry,
+  MigrationMap,
+  ParsedDocument,
+  PathError,
+  PathErrorCode,
+  PathMatchKind,
+  PathResolution,
+} from './types.ts';
