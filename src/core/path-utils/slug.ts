@@ -37,3 +37,10 @@ export function buildContentSlug(parts: SlugParts, legacyPath: string, options: 
   const hash = shortHash(legacyPath, options.hashLength ?? 8);
   return `${parts.year}-${column}-${topic}-${hash}`;
 }
+
+/** Parse a canonical slug back into its year / hash components. */
+export function parseContentSlug(slug: string): { year: number; hash: string } | null {
+  const match = /^(\d{4})-(?:\p{L}|\p{N}|-)+-([0-9a-f]{8})$/u.exec(slug);
+  if (!match) return null;
+  return { year: Number(match[1]), hash: match[2] };
+}
