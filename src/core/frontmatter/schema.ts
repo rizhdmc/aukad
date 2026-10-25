@@ -81,3 +81,15 @@ export function validateSchema(raw: unknown): ContentSchema {
     'x-validation': validateValidationOptions(raw['x-validation']),
   };
 }
+
+export function loadSchema(schemaPath: string = DEFAULT_SCHEMA_PATH): ContentSchema {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(resolve(schemaPath), 'utf8'));
+  } catch (error) {
+    throw new Error(`Unable to read content schema "${schemaPath}": ${(error as Error).message}`, {
+      cause: error,
+    });
+  }
+  return validateSchema(raw);
+}
