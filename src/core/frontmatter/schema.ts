@@ -38,3 +38,46 @@ function validateValidationOptions(raw: unknown): ContentSchemaValidation {
     excludeFiles: raw.excludeFiles as string[],
   };
 }
+
+/** Validate the structure of a parsed content schema before using it. */
+export function validateSchema(raw: unknown): ContentSchema {
+  if (!isRecord(raw)) {
+    throw new TypeError('Content schema must be an object');
+  }
+  if (!Number.isInteger(raw.version)) {
+    throw new TypeError('Content schema must define an integer version');
+  }
+  if (raw.type !== 'object' || !Array.isArray(raw.required) || !raw.required.every((r) => typeof r === 'string')) {
+    throw new TypeError('Content schema must be an object schema with required string fields');
+  }
+  if (!isRecord(raw.properties)) {
+    throw new TypeError('Content schema must define "properties"');
+  }
+  for (const [key, prop] of Object.entries(raw.properties)) {
+    if (!isRecord(prop)) {
+      throw new TypeError(`Schema property "${key}" must be an object`);
+    }
+    if (prop.type !== undefined && !['string', 'integer', 'number', 'boolean'].includes(String(prop.type))) {
+      throw new TypeError(`Schema property "${key}" has unsupported type`);
+    }
+    if (prop.pattern !== undefined) {
+      try {
+        new RegExp(prop.pattern, 'u');
+      } catch (error) {
+        throw new TypeError(`Schema property "${key}" has invalid pattern: ${(error as Error).message}`);
+      }
+    }
+  }
+  return {
+    $schema: typeof raw.$schema === 'string' ? raw.$schema : undefined,
+    $id: typeof raw.$id === 'string' ? raw.$id : undefined,
+    title: typeof raw.title === 'string' ? raw.title : undefined,
+    description: typeof raw.description === 'string' ? raw.description : undefined,
+    version: raw.version as number,
+    type: 'object',
+    required: raw.required as string[],
+    additionalProperties: raw.additionalProperties !== false,
+    properties: raw.properties as Record<string, SchemaProperty>,
+    'x-validation': validateValidationOptions(raw['x-validation']),
+  };
+}
