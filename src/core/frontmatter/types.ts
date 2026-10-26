@@ -75,3 +75,17 @@ export type FrontmatterIssueCode =
   | 'invalid_date'
   | 'unsafe_path'
   | 'year_mismatch';
+
+export interface FrontmatterIssue {
+  code: FrontmatterIssueCode;
+  field?: string;
+  message: string;
+}
+
+export interface FrontmatterValidationResult {
+  file: string;
+  valid: boolean;
+  document: ParsedContentDocument | null;
+  values: Partial<ContentFrontmatter>;
+  issues: FrontmatterIssue[];
+}
