@@ -211,3 +211,7 @@ export function applyBackfillPlan(root: string, plan: BackfillResult, options: {
   }
   return { ...plan, moved, written, skipped };
 }
+
+export function shortSlugHash(input: string): string {
+  return shortHash(input);
+}
