@@ -39,3 +39,37 @@ export interface BackfillResult {
   byYear: Record<string, number>;
 }
 
+interface Candidate {
+  legacyPath: string;
+  canonicalPath: string;
+  year: number;
+  column: string;
+  topic: string;
+  source: string;
+  slug: string;
+  body: string;
+  fields: Record<string, string>;
+  alreadyCanonical: boolean;
+}
+
+/** Derive a valid ISO date from a filename year, keeping the documented fallback. */
+export function derivePublicationDate(year: number, explicitDate?: string): string {
+  if (explicitDate !== undefined) {
+    if (!isValidIsoDate(explicitDate)) {
+      throw new TypeError(`Invalid date "${explicitDate}": expected YYYY-MM-DD`);
+    }
+    return explicitDate;
+  }
+  const candidate = `${year}-01-01`;
+  return isValidIsoDate(candidate) ? candidate : '2026-01-01';
+}
+
+const FRONTMATTER_ORDER = [
+  'title', 'year', 'section', 'source', 'slug', 'canonical_path', 'status',
+  'date', 'created_at', 'published_at', 'updated_at', 'topic', 'original_title', 'migrated_from',
+];
+
+/**
+ * Build a schema-compliant backfill plan for all legacy root Markdown files.
+ * Existing frontmatter values are preserved when valid; required fields are derived from the filename.
+ */
