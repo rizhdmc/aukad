@@ -37,3 +37,17 @@ export interface ContentSchemaValidation {
   dateFields: string[];
   excludeFiles: string[];
 }
+
+export interface ContentSchema {
+  $schema?: string;
+  $id?: string;
+  title?: string;
+  description?: string;
+  version: number;
+  type: 'object';
+  required: string[];
+  additionalProperties: boolean;
+  properties: Record<string, SchemaProperty>;
+  'x-validation': ContentSchemaValidation;
+}
+
