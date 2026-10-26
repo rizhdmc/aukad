@@ -178,3 +178,36 @@ export function buildBackfillPlan(options: BackfillOptions): BackfillResult {
 
   return { documents, errors, moved: 0, written: 0, skipped: 0, byYear };
 }
+
+/** Apply a backfill plan by writing (or moving) canonical Markdown documents. */
+export function applyBackfillPlan(root: string, plan: BackfillResult, options: { move?: boolean; dryRun?: boolean } = {}): BackfillResult {
+  const rootDir = resolve(root);
+  let moved = 0;
+  let written = 0;
+  let skipped = 0;
+  for (const doc of plan.documents) {
+    const target = resolve(rootDir, doc.canonicalPath);
+    if (!target.startsWith(rootDir + '\\') && !target.startsWith(rootDir + '/')) {
+      throw new Error(`Refusing to write outside root: "${doc.canonicalPath}"`);
+    }
+    if (options.dryRun) {
+      written++;
+      continue;
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    const source = resolve(rootDir, doc.legacyPath);
+    if (source === target) {
+      skipped++;
+      continue;
+    }
+    if (options.move) {
+      writeFileSync(target, doc.content, 'utf8');
+      if (source !== target) renameSync(source, target);
+      moved++;
+    } else {
+      writeFileSync(target, doc.content, 'utf8');
+      written++;
+    }
+  }
+  return { ...plan, moved, written, skipped };
+}
