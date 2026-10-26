@@ -51,3 +51,27 @@ export interface ContentSchema {
   'x-validation': ContentSchemaValidation;
 }
 
+export interface ParsedContentDocument {
+  file: string;
+  fields: Record<string, string>;
+  body: string;
+  hasFrontmatter: boolean;
+  hasBom: boolean;
+  validUtf8: boolean;
+  /** Parsed frontmatter field values coerced to their schema JSON types. */
+  values: Record<string, string | number | boolean>;
+}
+
+export type FrontmatterIssueCode =
+  | 'invalid_utf8'
+  | 'bom_present'
+  | 'missing_frontmatter'
+  | 'frontmatter_syntax'
+  | 'duplicate_key'
+  | 'empty_body'
+  | 'missing_field'
+  | 'invalid_type'
+  | 'invalid_value'
+  | 'invalid_date'
+  | 'unsafe_path'
+  | 'year_mismatch';
