@@ -16,3 +16,24 @@ export interface ContentFrontmatter {
   [key: string]: string | number | boolean | undefined;
 }
 
+export interface SchemaProperty {
+  type?: 'string' | 'integer' | 'number' | 'boolean';
+  minLength?: number;
+  maxLength?: number;
+  minimum?: number;
+  maximum?: number;
+  pattern?: string;
+  format?: 'date' | 'date-time';
+  enum?: string[];
+}
+
+export interface ContentSchemaValidation {
+  encoding: 'utf-8';
+  allowBom: boolean;
+  minBodyLength: number;
+  requireUniqueSlug: boolean;
+  requireUniqueCanonicalPath: boolean;
+  requireFilenameYearMatch: boolean;
+  dateFields: string[];
+  excludeFiles: string[];
+}
