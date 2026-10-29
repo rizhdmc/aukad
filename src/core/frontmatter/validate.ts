@@ -106,3 +106,26 @@ export function validateParsedDocument(
     issues,
   };
 }
+
+/** Read a file from disk and validate its frontmatter, body, and encoding. */
+export function validateDocumentFile(
+  file: string,
+  buffer: Buffer | Uint8Array | string,
+  schema: ContentSchema,
+  options: ValidateDocumentOptions = {},
+): FrontmatterValidationResult {
+  let document: ParsedContentDocument;
+  try {
+    document = parseContentDocument(file, buffer);
+  } catch (error) {
+    const syntaxError = error instanceof FrontmatterSyntaxError;
+    return {
+      file,
+      valid: false,
+      document: null,
+      values: {},
+      issues: [issue(syntaxError ? error.code : 'frontmatter_syntax', (error as Error).message)],
+    };
+  }
+  return validateParsedDocument(document, schema, options);
+}
