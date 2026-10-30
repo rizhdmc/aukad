@@ -48,3 +48,15 @@ export function isValidIsoDateTime(value: string): boolean {
   }
   return Number.isFinite(Date.parse(value));
 }
+
+export function isValidDateValue(value: string, format?: 'date' | 'date-time'): boolean {
+  if (format === 'date') return isValidIsoDate(value);
+  if (format === 'date-time') return isValidIsoDateTime(value);
+  return isValidIsoDate(value) || isValidIsoDateTime(value);
+}
+
+export type CoerceResult =
+  | { ok: true; value: string | number | boolean }
+  | { ok: false; reason: 'integer' | 'number' | 'boolean' | 'string' };
+
+/** Coerce a raw frontmatter scalar to the JSON type declared by the schema. */
