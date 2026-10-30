@@ -20,3 +20,31 @@ export function isValidSlug(value: string): boolean {
 }
 
 /** Strict calendar date validation (rejects 2026-02-30, 2026-13-01, etc.). */
+export function isValidIsoDate(value: string): boolean {
+  const match = ISO_DATE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+export function isValidIsoDateTime(value: string): boolean {
+  const match = ISO_DATETIME.exec(value);
+  if (!match) return false;
+  const datePart = `${match[1]}-${match[2]}-${match[3]}`;
+  if (!isValidIsoDate(datePart)) return false;
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  const tz = value.slice(19);
+  if (tz.startsWith('+') || tz.startsWith('-')) {
+    const tzHour = Number(tz.slice(1, 3));
+    const tzMinute = Number(tz.slice(4, 6));
+    if (tzHour > 23 || tzMinute > 59) return false;
+  }
+  return Number.isFinite(Date.parse(value));
+}
