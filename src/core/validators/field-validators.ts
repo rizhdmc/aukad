@@ -60,3 +60,49 @@ export type CoerceResult =
   | { ok: false; reason: 'integer' | 'number' | 'boolean' | 'string' };
 
 /** Coerce a raw frontmatter scalar to the JSON type declared by the schema. */
+export function coerceScalar(raw: string, property: SchemaProperty): CoerceResult {
+  const type = property.type ?? 'string';
+  if (type === 'integer') {
+    if (!/^-?\d+$/.test(raw)) return { ok: false, reason: 'integer' };
+    const value = Number(raw);
+    return Number.isSafeInteger(value) ? { ok: true, value } : { ok: false, reason: 'integer' };
+  }
+  if (type === 'number') {
+    if (!/^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) return { ok: false, reason: 'number' };
+    const value = Number(raw);
+    return Number.isFinite(value) ? { ok: true, value } : { ok: false, reason: 'number' };
+  }
+  if (type === 'boolean') {
+    if (raw === 'true') return { ok: true, value: true };
+    if (raw === 'false') return { ok: true, value: false };
+    return { ok: false, reason: 'boolean' };
+  }
+  if (raw.startsWith('[') || raw.startsWith('{')) return { ok: false, reason: 'string' };
+  return { ok: true, value: raw };
+}
+
+export function checkConstraints(value: string | number | boolean, property: SchemaProperty): string | null {
+  if (property.type === 'string' && typeof value === 'string') {
+    if (property.minLength !== undefined && Array.from(value).length < property.minLength) {
+      return `must contain at least ${property.minLength} characters`;
+    }
+    if (property.maxLength !== undefined && Array.from(value).length > property.maxLength) {
+      return `must contain at most ${property.maxLength} characters`;
+    }
+    if (property.pattern !== undefined && !new RegExp(property.pattern, 'u').test(value)) {
+      return `does not match required pattern ${property.pattern}`;
+    }
+    if (property.enum && !property.enum.includes(value)) {
+      return `must be one of: ${property.enum.join(', ')}`;
+    }
+  }
+  if (property.type === 'integer' && typeof value === 'number') {
+    if (property.minimum !== undefined && value < property.minimum) return `must be >= ${property.minimum}`;
+    if (property.maximum !== undefined && value > property.maximum) return `must be <= ${property.maximum}`;
+  }
+  if (property.type === 'number' && typeof value === 'number') {
+    if (property.minimum !== undefined && value < property.minimum) return `must be >= ${property.minimum}`;
+    if (property.maximum !== undefined && value > property.maximum) return `must be <= ${property.maximum}`;
+  }
+  return null;
+}
