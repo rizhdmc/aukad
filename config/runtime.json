@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "mode": "tolerant",
+  "logLevel": "info",
+  "logFormat": "text",
+  "allowBom": false,
+  "atomicWrite": true,
+  "headings": {
+    "maxLevel": 6,
+    "allowLevelSkip": false,
+    "allowMultipleH1": false
+  }
+}
