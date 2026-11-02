@@ -44,3 +44,14 @@ export class PipelineError extends Error {
     };
   }
 }
+
+export class ConfigError extends PipelineError {
+  constructor(message: string, options: { code?: 'config_invalid' | 'config_read' | 'runtime_invalid' | 'runtime_read'; file?: string; cause?: unknown } = {}) {
+    super(options.code ?? 'config_invalid', message, {
+      stage: 'config',
+      exitCode: EXIT_CODES.USAGE,
+      file: options.file,
+      cause: options.cause,
+    });
+  }
+}
