@@ -26,3 +26,18 @@ export interface RuntimeConfig {
   atomicWrite: boolean;
   headings: HeadingPolicy;
 }
+
+export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
+  version: 1,
+  mode: 'tolerant',
+  logLevel: 'info',
+  logFormat: 'text',
+  allowBom: false,
+  atomicWrite: true,
+  headings: { maxLevel: 6, allowLevelSkip: false, allowMultipleH1: false },
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
