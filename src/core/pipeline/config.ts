@@ -111,3 +111,29 @@ export interface PipelineConfig {
   logLevel: LogLevel;
   logFormat: LogFormat;
 }
+
+/** Load and validate rules + runtime configuration, resolving CLI overrides. */
+export function loadPipelineConfig(input: PipelineConfigInput = {}): PipelineConfig {
+  const rulesPath = input.rulesPath ?? DEFAULT_RULES_PATH;
+  const runtime = loadRuntimeConfig(input.runtimePath ?? DEFAULT_RUNTIME_PATH);
+  let rules: ContentRules;
+  try {
+    rules = loadRules(rulesPath);
+  } catch (error) {
+    throw new ConfigError(`Unable to load rules "${rulesPath}": ${(error as Error).message}`, {
+      code: 'config_read',
+      file: rulesPath,
+      cause: error,
+    });
+  }
+  const mode: PipelineMode = input.mode ?? (rules.strict ? 'strict' : runtime.mode);
+  return {
+    rules,
+    runtime,
+    rootDir: resolve(input.rootDir ?? rules.rootDir),
+    outputPath: input.outputPath ?? rules.outputPath,
+    mode,
+    logLevel: input.logLevel ?? runtime.logLevel,
+    logFormat: input.logFormat ?? runtime.logFormat,
+  };
+}
