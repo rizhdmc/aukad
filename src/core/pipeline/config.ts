@@ -41,3 +41,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+export function validateRuntimeConfig(raw: unknown, file: string = DEFAULT_RUNTIME_PATH): RuntimeConfig {
+  if (!isRecord(raw)) {
+    throw new ConfigError(`Runtime config "${file}" must be a JSON object`, { code: 'runtime_invalid', file });
+  }
+  const mode = raw.mode ?? DEFAULT_RUNTIME_CONFIG.mode;
+  if (mode !== 'strict' && mode !== 'tolerant') {
+    throw new ConfigError(`Runtime config "mode" must be "strict" or "tolerant"`, { code: 'runtime_invalid', file });
+  }
+  if (raw.logFormat !== undefined && raw.logFormat !== 'text' && raw.logFormat !== 'json') {
+    throw new ConfigError(`Runtime config "logFormat" must be "text" or "json"`, { code: 'runtime_invalid', file });
+  }
+  const headingsRaw = raw.headings === undefined ? {} : raw.headings;
+  if (!isRecord(headingsRaw)) {
+    throw new ConfigError(`Runtime config "headings" must be an object`, { code: 'runtime_invalid', file });
+  }
+  const maxLevel = headingsRaw.maxLevel ?? DEFAULT_RUNTIME_CONFIG.headings.maxLevel;
+  if (typeof maxLevel !== 'number' || !Number.isInteger(maxLevel) || maxLevel < 1 || maxLevel > 6) {
+    throw new ConfigError(`Runtime config "headings.maxLevel" must be an integer between 1 and 6`, { code: 'runtime_invalid', file });
+  }
+  const cfg: RuntimeConfig = {
+    version: typeof raw.version === 'number' ? raw.version : DEFAULT_RUNTIME_CONFIG.version,
+    mode,
+    logLevel: parseLogLevel(raw.logLevel),
+    logFormat: (raw.logFormat as LogFormat | undefined) ?? DEFAULT_RUNTIME_CONFIG.logFormat,
+    allowBom: typeof raw.allowBom === 'boolean' ? raw.allowBom : DEFAULT_RUNTIME_CONFIG.allowBom,
+    atomicWrite: typeof raw.atomicWrite === 'boolean' ? raw.atomicWrite : DEFAULT_RUNTIME_CONFIG.atomicWrite,
+    headings: {
+      maxLevel,
+      allowLevelSkip: headingsRaw.allowLevelSkip === true,
+      allowMultipleH1: headingsRaw.allowMultipleH1 === true,
+    },
+  };
+  return cfg;
+}
+
