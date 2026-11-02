@@ -76,3 +76,38 @@ export function validateRuntimeConfig(raw: unknown, file: string = DEFAULT_RUNTI
   return cfg;
 }
 
+export function loadRuntimeConfig(path: string = DEFAULT_RUNTIME_PATH): RuntimeConfig {
+  const target = resolve(path);
+  if (!existsSync(target)) return { ...DEFAULT_RUNTIME_CONFIG, headings: { ...DEFAULT_RUNTIME_CONFIG.headings } };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(target, 'utf8'));
+  } catch (error) {
+    throw new ConfigError(`Unable to read runtime config "${path}": ${(error as Error).message}`, {
+      code: 'runtime_read',
+      file: path,
+      cause: error,
+    });
+  }
+  return validateRuntimeConfig(raw, path);
+}
+
+export interface PipelineConfigInput {
+  rulesPath?: string;
+  runtimePath?: string;
+  rootDir?: string;
+  outputPath?: string;
+  mode?: PipelineMode;
+  logLevel?: LogLevel;
+  logFormat?: LogFormat;
+}
+
+export interface PipelineConfig {
+  rules: ContentRules;
+  runtime: RuntimeConfig;
+  rootDir: string;
+  outputPath: string;
+  mode: PipelineMode;
+  logLevel: LogLevel;
+  logFormat: LogFormat;
+}
