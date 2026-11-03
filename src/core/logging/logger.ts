@@ -11,3 +11,18 @@ export function parseLogLevel(value: unknown): LogLevel {
   return 'info';
 }
 
+export function formatLogRecord(record: LogRecord, format: 'text' | 'json'): string {
+  if (format === 'json') return JSON.stringify(record);
+  const context = [
+    record.stage ? `stage=${record.stage}` : undefined,
+    record.file ? `file=${record.file}` : undefined,
+    record.line === undefined ? undefined : `line=${record.line}`,
+    record.code ? `code=${record.code}` : undefined,
+  ].filter(Boolean).join(' ');
+  const details = record.details && Object.keys(record.details).length > 0
+    ? ` details=${JSON.stringify(record.details)}`
+    : '';
+  return `${record.timestamp} [${record.level.toUpperCase()}] ${record.event}: ${record.message}${context ? ` (${context})` : ''}${details}`;
+}
+
+/** Create a structured logger that keeps records in memory and emits through a sink. */
