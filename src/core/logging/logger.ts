@@ -64,3 +64,8 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     records: () => records,
   };
 }
+
+/** Logger that discards output, used in tests and pure library calls. */
+export function createSilentLogger(level: LogLevel = 'error'): Logger {
+  return createLogger({ level, sink: () => {} });
+}
