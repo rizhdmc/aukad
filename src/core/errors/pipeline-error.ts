@@ -80,3 +80,25 @@ export class InputError extends PipelineError {
     });
   }
 }
+
+export class NormalizationError extends PipelineError {
+  constructor(message: string, options: { file?: string; details?: Record<string, unknown> } = {}) {
+    super('normalization_failed', message, {
+      stage: 'normalize',
+      exitCode: EXIT_CODES.VALIDATION,
+      file: options.file,
+      details: options.details,
+    });
+  }
+}
+
+export class StrictModeError extends PipelineError {
+  constructor(message: string, options: { issues?: unknown[]; details?: Record<string, unknown> } = {}) {
+    super('strict_validation_failed', message, {
+      stage: 'index',
+      exitCode: EXIT_CODES.VALIDATION,
+      details: { ...options.details, ...(options.issues === undefined ? {} : { issues: options.issues }) },
+    });
+  }
+}
+
