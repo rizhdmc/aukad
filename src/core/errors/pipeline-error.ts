@@ -55,3 +55,28 @@ export class ConfigError extends PipelineError {
     });
   }
 }
+
+export class PathTraversalError extends PipelineError {
+  constructor(message: string, options: { file?: string; details?: Record<string, unknown> } = {}) {
+    super('path_traversal', message, {
+      stage: 'load',
+      exitCode: EXIT_CODES.SECURITY,
+      file: options.file,
+      details: options.details,
+    });
+  }
+}
+
+export class InputError extends PipelineError {
+  constructor(code: PipelineErrorCode, message: string, options: { file?: string; line?: number; stage?: PipelineStage; details?: Record<string, unknown>; cause?: unknown } = {}) {
+    super(code, message, {
+      code,
+      stage: options.stage ?? 'parse',
+      exitCode: EXIT_CODES.VALIDATION,
+      file: options.file,
+      line: options.line,
+      details: options.details,
+      cause: options.cause,
+    });
+  }
+}
