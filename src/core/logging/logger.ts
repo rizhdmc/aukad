@@ -26,3 +26,41 @@ export function formatLogRecord(record: LogRecord, format: 'text' | 'json'): str
 }
 
 /** Create a structured logger that keeps records in memory and emits through a sink. */
+export function createLogger(options: LoggerOptions = {}): Logger {
+  const level = options.level ?? 'info';
+  const format = options.format ?? 'text';
+  const sink = options.sink ?? ((line: string) => {
+    if (levelRank(level) >= levelRank('warn')) process.stderr.write(line + '\n');
+    else process.stdout.write(line + '\n');
+  });
+  const clock = options.clock ?? (() => new Date().toISOString());
+  const records: LogRecord[] = [];
+  const threshold = levelRank(level);
+
+  const emit = (recordLevel: LogLevel, event: string, message: string, context: LogContext = {}): void => {
+    if (levelRank(recordLevel) < threshold) return;
+    const record: LogRecord = {
+      timestamp: clock(),
+      level: recordLevel,
+      event,
+      message,
+      ...(context.stage === undefined ? {} : { stage: context.stage }),
+      ...(context.file === undefined ? {} : { file: context.file }),
+      ...(context.line === undefined ? {} : { line: context.line }),
+      ...(context.code === undefined ? {} : { code: context.code }),
+      ...(context.details === undefined ? {} : { details: context.details }),
+    };
+    records.push(record);
+    sink(formatLogRecord(record, format), record);
+  };
+
+  return {
+    level,
+    format,
+    debug: (event, message, context) => emit('debug', event, message, context),
+    info: (event, message, context) => emit('info', event, message, context),
+    warn: (event, message, context) => emit('warn', event, message, context),
+    error: (event, message, context) => emit('error', event, message, context),
+    records: () => records,
+  };
+}
