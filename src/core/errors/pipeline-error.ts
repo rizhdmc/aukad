@@ -102,3 +102,33 @@ export class StrictModeError extends PipelineError {
   }
 }
 
+export class WriteError extends PipelineError {
+  constructor(message: string, options: { file?: string; cause?: unknown } = {}) {
+    super('write_failed', message, {
+      stage: 'write',
+      exitCode: EXIT_CODES.IO,
+      file: options.file,
+      cause: options.cause,
+    });
+  }
+}
+
+export function isPipelineError(error: unknown): error is PipelineError {
+  return error instanceof PipelineError;
+}
+
+export function exitCodeForError(error: unknown): ExitCode {
+  if (isPipelineError(error)) return error.exitCode;
+  return EXIT_CODES.IO;
+}
+
+/** Produce a single-line or multi-line human-readable diagnostic for a typed error. */
+export function formatPipelineError(error: unknown): string {
+  if (!isPipelineError(error)) {
+    return `Unexpected error: ${error instanceof Error ? error.message : String(error)}`;
+  }
+  const location = [error.file, error.line === undefined ? undefined : `line ${error.line}`]
+    .filter(Boolean)
+    .join(':');
+  return `[${error.code}] ${location ? `${location}: ` : ''}${error.message}`;
+}
