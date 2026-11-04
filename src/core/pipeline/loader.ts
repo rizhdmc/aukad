@@ -26,3 +26,49 @@ function isSafeFilename(name: string): boolean {
 }
 
 /** Scan the root directory and read Markdown documents with strict path validation. */
+export function loadDocuments(options: LoaderOptions): LoadedDocument[] {
+  const root = resolve(options.rootDir);
+  const ext = options.extension.toLowerCase();
+  let entries;
+  try {
+    entries = readdirSync(root, { withFileTypes: true });
+  } catch (error) {
+    throw new PipelineError('root_unreadable', `Unable to read root directory "${root}": ${(error as Error).message}`, {
+      stage: 'load',
+      exitCode: EXIT_CODES.IO,
+      cause: error,
+    });
+  }
+
+  const documents: LoadedDocument[] = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.toLowerCase().endsWith(ext)) continue;
+    const file = entry.name;
+    try {
+      assertSafeRelativePath(file, { file });
+      if (!isSafeFilename(file)) {
+        throw new PathTraversalError('Unsafe filename', { file, details: { name: file } });
+      }
+      const absolutePath = resolveWithinRoot(root, file);
+      const stat = statSync(absolutePath);
+      if (stat.isSymbolicLink()) {
+        throw new PathTraversalError('Symlinked input files are not allowed', { file });
+      }
+      documents.push({ file, absolutePath, buffer: readFileSync(absolutePath) });
+    } catch (error) {
+      options.logger.warn('load_error', formatPipelineError(error), {
+        stage: 'load',
+        file,
+        code: error instanceof PipelineError ? error.code : 'root_unreadable',
+      });
+      throw error;
+    }
+  }
+
+  documents.sort((a, b) => a.file.localeCompare(b.file, 'zh-Hans-CN'));
+  options.logger.info('load_complete', `Loaded ${documents.length} document(s)`, {
+    stage: 'load',
+    details: { rootDir: root, count: documents.length },
+  });
+  return documents;
+}
