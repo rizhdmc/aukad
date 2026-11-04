@@ -72,3 +72,13 @@ export function loadDocuments(options: LoaderOptions): LoadedDocument[] {
   });
   return documents;
 }
+
+/** Load a single document by filename from a verified root. */
+export function loadDocument(rootDir: string, file: string): LoadedDocument {
+  assertSafeRelativePath(file, { file });
+  if (!isSafeFilename(file)) {
+    throw new InputError('malformed_filename', 'Unsafe filename', { file, stage: 'load' });
+  }
+  const absolutePath = resolveWithinRoot(rootDir, file);
+  return { file, absolutePath, buffer: readFileSync(absolutePath) };
+}
