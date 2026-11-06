@@ -82,3 +82,7 @@ export function loadDocument(rootDir: string, file: string): LoadedDocument {
   const absolutePath = resolveWithinRoot(rootDir, file);
   return { file, absolutePath, buffer: readFileSync(absolutePath) };
 }
+
+export function joinRoot(rootDir: string, file: string): string {
+  return join(resolve(rootDir), file);
+}
