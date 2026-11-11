@@ -32,3 +32,38 @@ export function deriveTitle(document: ParsedDocument): string {
   }
   return title;
 }
+
+/** Normalize parsed documents into index-ready records. */
+export function normalizeDocuments(documents: ParsedDocument[], options: NormalizeOptions): NormalizedDocument[] {
+  const normalized: NormalizedDocument[] = [];
+  for (const doc of documents) {
+    try {
+      const title = deriveTitle(doc);
+      normalized.push({
+        file: doc.file,
+        year: doc.filename.year,
+        column: doc.filename.column,
+        topic: doc.filename.topic,
+        source: doc.filename.source,
+        title,
+        headings: doc.headings,
+        headingCount: doc.headings.length,
+        warnings: doc.filename.warnings,
+      });
+    } catch (error) {
+      if (error instanceof NormalizationError) {
+        options.logger.error('normalize_error', error.message, { stage: 'normalize', file: doc.file, code: error.code });
+        throw error;
+      }
+      throw new NormalizationError(`Normalization failed for "${doc.file}": ${(error as Error).message}`, {
+        file: doc.file,
+        cause: error,
+      });
+    }
+  }
+  options.logger.info('normalize_complete', `Normalized ${normalized.length} document(s)`, {
+    stage: 'normalize',
+    details: { count: normalized.length },
+  });
+  return normalized;
+}
