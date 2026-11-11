@@ -34,3 +34,22 @@ export interface ParseOptions {
   runtime: { allowBom: boolean; headings: HeadingPolicy };
   logger: Logger;
 }
+
+export type ParseOutcome =
+  | { ok: true; document: ParsedDocument }
+  | { ok: false; error: InputError };
+
+/** Detect fenced code blocks so headings inside code samples are ignored. */
+function fencedState(line: string, activeFence: string | null): string | null {
+  const trimmed = line.trimStart();
+  const match = /^(`{3,}|~{3,})/.exec(trimmed);
+  if (!match) return activeFence;
+  const marker = match[1];
+  const char = marker[0];
+  if (activeFence === null) return marker;
+  return activeFence[0] === char && marker.length >= activeFence.length && trimmed.slice(marker.length).trim() === ''
+    ? null
+    : activeFence;
+}
+
+/** Extract ATX Markdown headings and validate level/emptiness rules. */
