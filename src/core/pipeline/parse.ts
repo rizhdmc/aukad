@@ -124,3 +124,57 @@ export function extractHeadings(text: string, file: string, policy: HeadingPolic
   }
   return headings;
 }
+
+/** Parse one loaded document into normalized UTF-8 text, filename metadata and headings. */
+export function parseDocument(input: LoadedDocument, options: ParseOptions): ParseOutcome {
+  const { file } = input;
+  const filenameResult = parseFilename(file, options.rules);
+  if (!filenameResult.ok) {
+    return {
+      ok: false,
+      error: new InputError('filename_parse', filenameResult.error.message, {
+        file,
+        stage: 'parse',
+        details: { filenameCode: filenameResult.error.code },
+      }),
+    };
+  }
+
+  const decoded = decodeUtf8(input.buffer);
+  if (!decoded.validUtf8) {
+    return { ok: false, error: new InputError('invalid_utf8', 'Document is not valid UTF-8', { file, stage: 'parse' }) };
+  }
+  if (decoded.hasBom && !options.runtime.allowBom) {
+    return { ok: false, error: new InputError('bom_present', 'UTF-8 BOM is not allowed', { file, stage: 'parse' }) };
+  }
+
+  try {
+    const headings = extractHeadings(decoded.text.replace(/^\uFEFF/, ''), file, options.runtime.headings);
+    return {
+      ok: true,
+      document: {
+        file,
+        filename: {
+          year: filenameResult.item.year,
+          column: filenameResult.item.column,
+          topic: filenameResult.item.topic,
+          source: filenameResult.item.source,
+          warnings: filenameResult.item.warnings,
+        },
+        text: decoded.text,
+        validUtf8: decoded.validUtf8,
+        hasBom: decoded.hasBom,
+        headings,
+      },
+    };
+  } catch (error) {
+    if (error instanceof InputError) return { ok: false, error };
+    if (error instanceof FrontmatterSyntaxError) {
+      return { ok: false, error: new InputError('heading_malformed', error.message, { file, stage: 'parse' }) };
+    }
+    return {
+      ok: false,
+      error: new InputError('heading_malformed', (error as Error).message, { file, stage: 'parse', cause: error }),
+    };
+  }
+}
