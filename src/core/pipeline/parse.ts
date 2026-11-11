@@ -53,3 +53,74 @@ function fencedState(line: string, activeFence: string | null): string | null {
 }
 
 /** Extract ATX Markdown headings and validate level/emptiness rules. */
+export function extractHeadings(text: string, file: string, policy: HeadingPolicy): ParsedHeading[] {
+  const headings: ParsedHeading[] = [];
+  let fence: string | null = null;
+  let fenceStartLine: number | null = null;
+  let previousLevel = 0;
+  let h1Count = 0;
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const lineNumber = i + 1;
+    const nextFence = fencedState(line, fence);
+    if (fence === null && nextFence !== null) {
+      fenceStartLine = lineNumber;
+    } else if (fence !== null && nextFence === null) {
+      fenceStartLine = null;
+    }
+    fence = nextFence;
+    if (fence !== null) continue;
+
+    const match = /^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/.exec(line);
+    if (!match) {
+      // A stray "#Title" without a space is a malformed heading, not body text.
+      if (/^#{1,6}[^#\s]/.test(line)) {
+        throw new InputError('heading_malformed', 'Heading requires whitespace after "#" markers', {
+          file,
+          line: lineNumber,
+        });
+      }
+      continue;
+    }
+
+    const level = match[1].length;
+    const headingText = match[2].trim();
+    if (headingText === '') {
+      throw new InputError('heading_empty', 'Markdown heading has empty text', { file, line: lineNumber });
+    }
+    if (level > policy.maxLevel) {
+      throw new InputError('heading_malformed', `Heading level ${level} exceeds maxLevel ${policy.maxLevel}`, {
+        file,
+        line: lineNumber,
+      });
+    }
+    if (level === 1) {
+      h1Count++;
+      if (h1Count > 1 && !policy.allowMultipleH1) {
+        throw new InputError('heading_multiple_h1', 'Multiple level-1 headings are not allowed', {
+          file,
+          line: lineNumber,
+        });
+      }
+    }
+    if (previousLevel > 0 && level > previousLevel + 1 && !policy.allowLevelSkip) {
+      throw new InputError('heading_level_skip', `Heading jumps from level ${previousLevel} to ${level}`, {
+        file,
+        line: lineNumber,
+        details: { previousLevel, level },
+      });
+    }
+    previousLevel = level;
+    headings.push({ level, text: headingText, line: lineNumber });
+  }
+
+  if (fence !== null && fenceStartLine !== null) {
+    throw new InputError('heading_unclosed_fence', 'Unclosed fenced code block', {
+      file,
+      line: fenceStartLine,
+    });
+  }
+  return headings;
+}
