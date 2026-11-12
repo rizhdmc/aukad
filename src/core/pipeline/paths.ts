@@ -50,3 +50,16 @@ export function resolveWithinRoot(rootDir: string, candidate: string): string {
   }
   return target;
 }
+
+/** Validate a repository-relative output path without allowing traversal above cwd. */
+export function assertSafeOutputPath(outputPath: string): string {
+  if (typeof outputPath !== 'string' || outputPath.includes('\0')) {
+    throw new PathTraversalError('Output path is invalid', { details: { outputPath } });
+  }
+  const normalized = outputPath.replace(/\\/g, '/');
+  const segments = normalized.split('/');
+  if (segments.some((segment) => segment === '..')) {
+    throw new PathTraversalError('Output path traversal ("..") is not allowed', { details: { outputPath } });
+  }
+  return resolve(outputPath);
+}
