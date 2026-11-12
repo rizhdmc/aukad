@@ -21,3 +21,32 @@ export function assertSafeRelativePath(input: string, context: { file?: string }
   }
   return unified;
 }
+
+/** Resolve a candidate file/directory inside root, rejecting any escape via segments or symlinks. */
+export function resolveWithinRoot(rootDir: string, candidate: string): string {
+  const root = resolve(rootDir);
+  assertSafeRelativePath(candidate);
+  const target = resolve(root, candidate);
+  const rel = relative(root, target);
+  if (rel === '' || rel.startsWith('..') || isAbsolute(rel) || rel.startsWith(sep)) {
+    throw new PathTraversalError('Resolved path escapes root directory', {
+      file: candidate,
+      details: { rootDir: root, candidate },
+    });
+  }
+  try {
+    const realRoot = realpathSync(root);
+    const realTarget = realpathSync(target);
+    const realRel = relative(realRoot, realTarget);
+    if (realRel === '' || realRel.startsWith('..') || isAbsolute(realRel) || realRel.startsWith(sep)) {
+      throw new PathTraversalError('Symlink target escapes root directory', {
+        file: candidate,
+        details: { rootDir: realRoot, target: realTarget },
+      });
+    }
+  } catch (error) {
+    if (error instanceof PathTraversalError) throw error;
+    // Missing symlink target is handled by the caller's read operation.
+  }
+  return target;
+}
