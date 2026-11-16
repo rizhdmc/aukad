@@ -18,3 +18,11 @@ export interface PipelineOptions extends PipelineConfigInput {
   config?: PipelineConfig;
   schema?: ContentSchema;
 }
+
+export interface PipelineResult {
+  index: PipelineIndex;
+  config: PipelineConfig;
+  logger: Logger;
+}
+
+/** Execute load -> parse -> normalize -> index -> write, with strict/tolerant error handling. */
