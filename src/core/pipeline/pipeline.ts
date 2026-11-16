@@ -82,3 +82,15 @@ export function runPipeline(options: PipelineOptions = {}): PipelineResult {
   }
   return { index, config, logger };
 }
+
+/** Run the pipeline and atomically write the resulting index. */
+export function runPipelineAndWrite(options: PipelineOptions = {}): PipelineResult {
+  const result = runPipeline(options);
+  const logger = options.logger ?? createLogger({ level: result.config.logLevel, format: result.config.logFormat });
+  writeIndex(result.index, {
+    outputPath: result.config.outputPath,
+    atomicWrite: result.config.runtime.atomicWrite,
+    logger,
+  });
+  return result;
+}
