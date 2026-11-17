@@ -1,0 +1,17 @@
+export type LinkKind = 'markdown' | 'image' | 'autolink' | 'bare_url' | 'reference_definition';
+
+export type LinkIssueCode =
+  | 'unsafe_scheme'
+  | 'malformed_url'
+  | 'empty_url'
+  | 'confusable_host'
+  | 'blocked_host'
+  | 'disallowed_host'
+  | 'unencoded_anchor'
+  | 'invalid_anchor_encoding'
+  | 'anchor_too_long'
+  | 'missing_anchor_target'
+  | 'unsafe_relative_path'
+  | 'missing_relative_target'
+  | 'disallowed_relative_extension'
+  | 'unverifiable_external_host';
