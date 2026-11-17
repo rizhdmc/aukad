@@ -15,3 +15,12 @@ export type LinkIssueCode =
   | 'missing_relative_target'
   | 'disallowed_relative_extension'
   | 'unverifiable_external_host';
+
+export type IssueSeverity = 'error' | 'warning';
+
+export interface LinkIssue {
+  code: LinkIssueCode;
+  severity: IssueSeverity;
+  message: string;
+}
+
