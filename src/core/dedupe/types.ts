@@ -20,3 +20,20 @@ export interface DuplicateGroup {
   maxScore: number;
   pairs: DuplicatePair[];
 }
+
+export interface DedupeSummary {
+  documentsCompared: number;
+  exactPairs: number;
+  nearPairs: number;
+  containmentPairs: number;
+  totalPairs: number;
+  duplicateDocuments: number;
+  groups: number;
+  truncated: boolean;
+}
+
+export interface DedupeResult {
+  pairs: DuplicatePair[];
+  groups: DuplicateGroup[];
+  summary: DedupeSummary;
+}
