@@ -11,3 +11,30 @@ export interface IndexedIssue {
   message: string;
 }
 
+export interface PipelineIndex {
+  version: number;
+  generatedAt: string;
+  mode: PipelineMode;
+  rootDir: string;
+  documents: NormalizedDocument[];
+  issues: IndexedIssue[];
+  stats: {
+    totalFiles: number;
+    parsed: number;
+    failed: number;
+    warningCount: number;
+    headingCount: number;
+    byYear: Record<string, number>;
+    byColumn: Record<string, number>;
+    bySource: Record<string, number>;
+  };
+}
+
+export interface IndexOptions {
+  version: number;
+  generatedAt?: string;
+  mode: PipelineMode;
+  rootDir: string;
+  logger: Logger;
+}
+
