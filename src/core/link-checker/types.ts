@@ -24,3 +24,18 @@ export interface LinkIssue {
   message: string;
 }
 
+export interface LinkReference {
+  file: string;
+  line: number;
+  column: number;
+  kind: LinkKind;
+  raw: string;
+  target: string;
+  normalizedTarget: string | null;
+  external: boolean;
+  host: string | null;
+  anchor: string | null;
+  resolvedPath: string | null;
+  issues: LinkIssue[];
+}
+
