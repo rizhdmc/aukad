@@ -39,3 +39,23 @@ export interface LinkReference {
   issues: LinkIssue[];
 }
 
+export interface LinkPolicy {
+  version: number;
+  reportPath: string;
+  allowedSchemes: string[];
+  externalHostMode: 'allowlist' | 'blocklist';
+  allowedExternalHosts: string[];
+  blockedExternalHosts: string[];
+  flagConfusableHosts: boolean;
+  requireEncodedAnchors: boolean;
+  checkAnchorExistence: boolean;
+  maxAnchorLength: number;
+  allowedRelativeExtensions: string[];
+  nearDuplicateThreshold: number;
+  containmentDuplicateThreshold: number;
+  shingleSize: number;
+  minShinglesForNearDuplicate: number;
+  maxDuplicatePairs: number;
+  strict: boolean;
+}
+
