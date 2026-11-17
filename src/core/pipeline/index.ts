@@ -48,3 +48,49 @@ function countBy(values: Array<string | null>): Record<string, number> {
 }
 
 /** Combine parse outcomes with normalized documents into a deterministic index. */
+export function buildIndex(
+  outcomes: ParseOutcome[],
+  documents: NormalizedDocument[],
+  options: IndexOptions,
+): PipelineIndex {
+  const issues: IndexedIssue[] = outcomes
+    .filter((outcome): outcome is Extract<ParseOutcome, { ok: false }> => !outcome.ok)
+    .map(({ error }) => ({
+      file: error.file ?? '',
+      code: error.code,
+      stage: error.stage,
+      message: error.message,
+    }));
+
+  for (const doc of documents) {
+    for (const warning of doc.warnings) {
+      issues.push({ file: doc.file, code: warning.code, stage: 'normalize', message: warning.message });
+    }
+  }
+
+  const stats = {
+    totalFiles: outcomes.length,
+    parsed: documents.length,
+    failed: outcomes.length - documents.length,
+    warningCount: documents.reduce((sum, doc) => sum + doc.warnings.length, 0),
+    headingCount: documents.reduce((sum, doc) => sum + doc.headingCount, 0),
+    byYear: countBy(documents.map((doc) => (doc.year === null ? null : String(doc.year)))),
+    byColumn: countBy(documents.map((doc) => doc.column)),
+    bySource: countBy(documents.map((doc) => doc.source)),
+  };
+
+  options.logger.info('index_complete', `Indexed ${stats.parsed}/${stats.totalFiles} document(s)`, {
+    stage: 'index',
+    details: { failed: stats.failed, warnings: stats.warningCount, headings: stats.headingCount },
+  });
+
+  return {
+    version: options.version,
+    generatedAt: options.generatedAt ?? new Date().toISOString(),
+    mode: options.mode,
+    rootDir: options.rootDir,
+    documents,
+    issues,
+    stats,
+  };
+}
