@@ -94,3 +94,15 @@ export function buildIndex(
     stats,
   };
 }
+
+/** Assert that strict mode has no blocking validation issues. */
+export function assertStrictIndex(index: PipelineIndex): void {
+  if (index.mode !== 'strict') return;
+  const blocking = index.issues.filter((issue) => issue.stage === 'parse');
+  if (blocking.length > 0) {
+    throw new StrictModeError(`Strict mode failed with ${blocking.length} validation error(s)`, {
+      issues: blocking,
+      details: { exitCode: EXIT_CODES.VALIDATION },
+    });
+  }
+}
