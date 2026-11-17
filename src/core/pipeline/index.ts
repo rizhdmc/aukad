@@ -38,3 +38,13 @@ export interface IndexOptions {
   logger: Logger;
 }
 
+function countBy(values: Array<string | null>): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const value of values) {
+    if (value === null) continue;
+    counts[value] = (counts[value] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Combine parse outcomes with normalized documents into a deterministic index. */
