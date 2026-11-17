@@ -59,3 +59,18 @@ export interface LinkPolicy {
   strict: boolean;
 }
 
+export interface LinkCheckSummary {
+  filesScanned: number;
+  totalLinks: number;
+  internalLinks: number;
+  externalLinks: number;
+  brokenLinks: number;
+  warningCount: number;
+  byCode: Record<string, number>;
+}
+
+export interface LinkCheckResult {
+  references: LinkReference[];
+  issues: Array<LinkIssue & { file: string; line: number; target: string }>;
+  summary: LinkCheckSummary;
+}
