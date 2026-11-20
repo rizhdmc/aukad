@@ -58,3 +58,20 @@ export function decodeAnchor(fragment: string): string | null {
   }
 }
 
+export function anchorExists(fragment: string, index: HeadingIndex): boolean {
+  const decoded = decodeAnchor(fragment) ?? fragment;
+  const candidate = headingToAnchor(decoded);
+  if (index.slugs.has(candidate)) return true;
+  // Common GitHub-style explicit HTML anchors: <a id="..."> or <a name="...">
+  return false;
+}
+
+/** Collect explicit id/name attributes in raw HTML anchor tags as additional anchor targets. */
+export function collectHtmlAnchorIds(text: string): Set<string> {
+  const ids = new Set<string>();
+  for (const match of text.matchAll(/<a\b[^>]*\b(?:id|name)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)) {
+    const value = match[1] ?? match[2] ?? match[3];
+    if (value) ids.add(value.toLowerCase());
+  }
+  return ids;
+}
