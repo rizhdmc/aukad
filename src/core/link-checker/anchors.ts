@@ -39,3 +39,12 @@ export function collectHeadingAnchors(text: string): HeadingIndex {
   }
   return { slugs, headings };
 }
+
+/** Detect whether a percent-encoded anchor contains non-ASCII raw characters or malformed escapes. */
+export function inspectAnchorEncoding(fragment: string): { encoded: boolean; malformed: boolean } {
+  if (fragment === '') return { encoded: false, malformed: false };
+  const malformed = /%(?![0-9a-fA-F]{2})/.test(fragment);
+  const nonAscii = /[^\x20-\x7e]/.test(fragment);
+  const hasPercent = /%[0-9a-fA-F]{2}/.test(fragment);
+  return { encoded: hasPercent, malformed: malformed || nonAscii };
+}
