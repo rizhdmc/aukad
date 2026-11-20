@@ -48,3 +48,27 @@ function positionAt(text: string, index: number): { line: number; column: number
   return { line, column: index - lastNewline };
 }
 
+function inRanges(ranges: Span[], index: number): boolean {
+  return ranges.some((range) => index >= range.start && index < range.end);
+}
+
+function trimTarget(raw: string): string {
+  let target = raw.trim();
+  if (target.startsWith('<') && target.endsWith('>')) target = target.slice(1, -1).trim();
+  // Strip an optional Markdown link title: "...", '...', (...)
+  const titleMatch = /^(.*?)\s+(?:"[^"]*"|'[^']*'|\([^)]*\))$/.exec(target);
+  if (titleMatch) target = titleMatch[1].trim();
+  return target;
+}
+
+const INLINE_LINK = /!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>\n]*>|[^)\s]*(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?)\s*\)/g;
+const REFERENCE_DEFINITION = /^\s{0,3}\[([^\]]+)\]:\s*(\S+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/gm;
+const AUTOLINK = /<(?:https?:\/\/|mailto:)[^>\s]+>/g;
+const BARE_URL = /[A-Za-z][A-Za-z0-9+.-]{1,31}:\/\/[^\s<>"'`)\]}，。！？：；、（）【】《》“”‘’]+/g;
+
+/**
+ * Extract Markdown links/images, reference definitions, autolinks, and bare URLs
+ * from a document while excluding fenced code blocks and inline code spans.
+ * Overlapping occurrences (e.g. a URL inside a Markdown link) are deduplicated
+ * in favour of the more specific Markdown construct.
+ */
