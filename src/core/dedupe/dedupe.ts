@@ -184,3 +184,8 @@ export function findDuplicates(documents: DedupeDocument[], options: DedupeOptio
     },
   };
 }
+
+/** Stable per-document hash for change tracking in reports. */
+export function documentHash(content: string): string {
+  return stableHash(content);
+}
