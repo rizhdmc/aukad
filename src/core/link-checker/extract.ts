@@ -72,3 +72,57 @@ const BARE_URL = /[A-Za-z][A-Za-z0-9+.-]{1,31}:\/\/[^\s<>"'`)\]}，。！？：�
  * Overlapping occurrences (e.g. a URL inside a Markdown link) are deduplicated
  * in favour of the more specific Markdown construct.
  */
+export function extractLinkOccurrences(text: string): RawLinkOccurrence[] {
+  const fences = findFencedCodeRanges(text);
+  const inlineCode: Span[] = [];
+  for (const match of text.matchAll(/`+[^`\n]*`+/g)) {
+    if (match.index !== undefined) inlineCode.push({ start: match.index, end: match.index + match[0].length });
+  }
+  const isIgnored = (index: number) => inRanges(fences, index) || inRanges(inlineCode, index);
+
+  const candidates: Array<RawLinkOccurrence & { priority: number; start: number; end: number }> = [];
+  const push = (
+    match: RegExpExecArray,
+    kind: LinkKind,
+    rawTarget: string,
+    priority: number,
+  ) => {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (isIgnored(start) || isIgnored(end - 1)) return;
+    const pos = positionAt(text, start);
+    candidates.push({
+      ...pos,
+      kind,
+      raw: match[0],
+      target: trimTarget(rawTarget),
+      priority,
+      start,
+      end,
+    });
+  };
+
+  for (const match of text.matchAll(INLINE_LINK)) {
+    push(match, match[0].startsWith('!') ? 'image' : 'markdown', match[1], 3);
+  }
+  for (const match of text.matchAll(REFERENCE_DEFINITION)) {
+    push(match, 'reference_definition', match[2], 3);
+  }
+  for (const match of text.matchAll(AUTOLINK)) {
+    push(match, 'autolink', match[0].slice(1, -1), 2);
+  }
+  for (const match of text.matchAll(BARE_URL)) {
+    push(match, 'bare_url', match[0], 1);
+  }
+
+  candidates.sort((a, b) => a.start - b.start || b.priority - a.priority);
+  const kept: RawLinkOccurrence[] = [];
+  let lastEnd = -1;
+  for (const candidate of candidates) {
+    if (candidate.start < lastEnd) continue;
+    const { priority: _p, start: _s, end, ...occurrence } = candidate;
+    kept.push(occurrence);
+    lastEnd = end;
+  }
+  return kept;
+}
