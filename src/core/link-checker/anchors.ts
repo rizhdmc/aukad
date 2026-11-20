@@ -48,3 +48,13 @@ export function inspectAnchorEncoding(fragment: string): { encoded: boolean; mal
   const hasPercent = /%[0-9a-fA-F]{2}/.test(fragment);
   return { encoded: hasPercent, malformed: malformed || nonAscii };
 }
+
+/** Decode an anchor fragment safely, returning null when percent-escapes are invalid. */
+export function decodeAnchor(fragment: string): string | null {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return null;
+  }
+}
+
