@@ -255,3 +255,68 @@ export function checkDocumentLinks(options: CheckSingleOptions): LinkReference[]
 }
 
 /** Check links across a set of Markdown documents and build a structured summary. */
+export function checkLinks(options: CheckLinksOptions): LinkCheckResult {
+  const policy = options.policy ?? loadLinkPolicy(options.policyPath);
+  const rootDir = resolve(options.rootDir);
+  const documents = new Map<string, string>();
+  if (options.documents) {
+    for (const [key, value] of options.documents) documents.set(key.replace(/\\/g, '/'), value);
+  }
+  const availableFiles = new Set<string>(options.availableFiles ?? []);
+  for (const key of documents.keys()) availableFiles.add(key);
+
+  const headingIndexCache = new Map<string, ReturnType<typeof collectHeadingAnchors>>();
+  const htmlIdCache = new Map<string, Set<string>>();
+  const references: LinkReference[] = [];
+  const byCode: Record<string, number> = {};
+  const issues: LinkCheckResult['issues'] = [];
+
+  for (const [file, content] of documents) {
+    const found = checkDocumentLinks({
+      file,
+      content,
+      rootDir,
+      policy,
+      documents,
+      availableFiles,
+      headingIndexCache,
+      htmlIdCache,
+    });
+    references.push(...found);
+    for (const ref of found) {
+      for (const item of ref.issues) {
+        byCode[item.code] = (byCode[item.code] ?? 0) + 1;
+        issues.push({ ...item, file: ref.file, line: ref.line, target: ref.target });
+      }
+    }
+  }
+
+  const errors = issues.filter((item) => item.severity === 'error').length;
+  return {
+    references,
+    issues,
+    summary: {
+      filesScanned: documents.size,
+      totalLinks: references.length,
+      internalLinks: references.filter((ref) => !ref.external).length,
+      externalLinks: references.filter((ref) => ref.external).length,
+      brokenLinks: errors,
+      warningCount: issues.length - errors,
+      byCode,
+    },
+  };
+}
+
+/** Load Markdown documents from disk under rootDir for link checking. */
+export function loadDocumentsForLinkCheck(rootDir: string, files: string[]): Map<string, string> {
+  const base = resolve(rootDir);
+  const documents = new Map<string, string>();
+  for (const file of files) {
+    const normalized = file.replace(/\\/g, '/');
+    const abs = resolve(base, normalized);
+    if (!abs.startsWith(base + sep) && abs !== base) continue;
+    if (!existsSync(abs) || !statSync(abs).isFile()) continue;
+    documents.set(normalized, readFileSync(abs, 'utf8'));
+  }
+  return documents;
+}
