@@ -142,3 +142,116 @@ export interface CheckSingleOptions {
 }
 
 /** Validate every link in a single Markdown document. */
+export function checkDocumentLinks(options: CheckSingleOptions): LinkReference[] {
+  const { file, content, rootDir, policy, documents, availableFiles } = options;
+  const occurrences = extractLinkOccurrences(content);
+  const references: LinkReference[] = [];
+  const allowedSchemes = new Set(policy.allowedSchemes.map((s) => s.toLowerCase()));
+  const allowedExts = new Set(policy.allowedRelativeExtensions.map((e) => e.toLowerCase()));
+
+  for (const occurrence of occurrences) {
+    const issues: LinkIssue[] = [];
+    const parsed = parseLinkTarget(occurrence.target);
+    if (parsed === null || occurrence.target === '') {
+      issues.push(issue(occurrence.target === '' ? 'empty_url' : 'malformed_url', 'error', `Malformed or empty link target "${occurrence.target}"`));
+    }
+
+    let external = false;
+    let host: string | null = null;
+    let anchor: string | null = null;
+    let resolvedPath: string | null = null;
+    let normalizedTarget: string | null = null;
+
+    if (parsed !== null) {
+      normalizedTarget = parsed.normalizedTarget;
+      host = parsed.host;
+      anchor = parsed.anchor;
+      external = parsed.scheme !== null || (parsed.host !== null && occurrence.target.startsWith('//'));
+
+      if (parsed.scheme !== null && !allowedSchemes.has(parsed.scheme)) {
+        issues.push(issue('unsafe_scheme', 'error', `Disallowed URL scheme "${parsed.scheme}"`));
+      }
+      if (parsed.confusableHost && policy.flagConfusableHosts && host !== null) {
+        issues.push(issue('confusable_host', 'error', `Host "${host}" uses confusable Unicode characters`));
+      }
+      if (host !== null) {
+        if (policy.externalHostMode === 'allowlist') {
+          if (!hostMatches(host, policy.allowedExternalHosts)) {
+            issues.push(issue('disallowed_host', 'error', `Host "${host}" is not in the external host allowlist`));
+          }
+        } else if (hostMatches(host, policy.blockedExternalHosts)) {
+          issues.push(issue('blocked_host', 'error', `Host "${host}" is blocked by policy`));
+        } else {
+          issues.push(issue('unverifiable_external_host', 'warning', `External host "${host}" cannot be verified offline`));
+        }
+      }
+
+      if (anchor !== null) {
+        if (anchor.length > policy.maxAnchorLength) {
+          issues.push(issue('anchor_too_long', 'error', `Anchor exceeds ${policy.maxAnchorLength} characters`));
+        }
+        const encoding = inspectAnchorEncoding(anchor);
+        if (encoding.malformed) {
+          issues.push(issue('invalid_anchor_encoding', 'error', `Anchor contains malformed percent-encoding or non-ASCII characters`));
+        } else if (policy.requireEncodedAnchors && !encoding.encoded && /[^\x20-\x7e]|[\s]/.test(anchor)) {
+          issues.push(issue('unencoded_anchor', 'error', `Anchor "${anchor}" must be percent-encoded`));
+        }
+        if (policy.checkAnchorExistence) {
+          let index = options.headingIndexCache?.get(file);
+          if (!index) {
+            index = collectHeadingAnchors(content);
+            options.headingIndexCache?.set(file, index);
+          }
+          let htmlIds = options.htmlIdCache?.get(file);
+          if (!htmlIds) {
+            htmlIds = collectHtmlAnchorIds(content);
+            options.htmlIdCache?.set(file, htmlIds);
+          }
+          const decoded = decodeAnchor(anchor) ?? anchor;
+          if (!anchorExists(anchor, index) && !htmlIds.has(decoded.toLowerCase())) {
+            issues.push(issue('missing_anchor_target', 'error', `Anchor "#${decoded}" has no matching heading in "${file}"`));
+          }
+        }
+      }
+
+      if (!external && parsed.pathname !== '' && !parsed.pathname.startsWith('#')) {
+        const relative = safeRelativeTarget(parsed.pathname);
+        if (relative === null) {
+          issues.push(issue('unsafe_relative_path', 'error', `Relative path "${parsed.pathname}" escapes the content root`));
+        } else {
+          const ext = extname(relative).toLowerCase();
+          if (ext && !allowedExts.has(ext)) {
+            issues.push(issue('disallowed_relative_extension', 'error', `Relative link extension "${ext}" is not allowed`));
+          }
+          const fromDir = posix.dirname(file.replace(/\\/g, '/'));
+          const joined = posix.normalize(fromDir === '.' ? relative : posix.join(fromDir, relative));
+          resolvedPath = joined.replace(/\\/g, '/');
+          const candidate = documents?.has(joined) || availableFiles.has(joined)
+            ? joined
+            : (documents?.has(relative) || availableFiles.has(relative) ? relative : null);
+          if (candidate === null) {
+            issues.push(issue('missing_relative_target', 'error', `Relative target "${relative}" does not exist`));
+          }
+        }
+      }
+    }
+
+    references.push({
+      file,
+      line: occurrence.line,
+      column: occurrence.column,
+      kind: occurrence.kind,
+      raw: occurrence.raw,
+      target: occurrence.target,
+      normalizedTarget,
+      external,
+      host,
+      anchor,
+      resolvedPath,
+      issues,
+    });
+  }
+  return references;
+}
+
+/** Check links across a set of Markdown documents and build a structured summary. */
