@@ -60,3 +60,72 @@ function safeRelativeTarget(target: string): string | null {
   return segments.length > 0 ? segments.join('/') : null;
 }
 
+interface ParsedTarget {
+  scheme: string | null;
+  host: string | null;
+  confusableHost: boolean;
+  pathname: string;
+  anchor: string | null;
+  query: string | null;
+  normalizedTarget: string | null;
+}
+
+/** Parse a link target into scheme, host, path, and fragment; null on malformed URLs. */
+export function parseLinkTarget(target: string): ParsedTarget | null {
+  const trimmed = target.trim();
+  if (trimmed === '') return null;
+  const hashIndex = trimmed.indexOf('#');
+  const anchor = hashIndex === -1 ? null : trimmed.slice(hashIndex + 1);
+  const beforeHash = hashIndex === -1 ? trimmed : trimmed.slice(0, hashIndex);
+  const queryIndex = beforeHash.indexOf('?');
+  const query = queryIndex === -1 ? null : beforeHash.slice(queryIndex + 1);
+  const beforeQuery = queryIndex === -1 ? beforeHash : beforeHash.slice(0, queryIndex);
+
+  const schemeMatch = /^([A-Za-z][A-Za-z0-9+.-]*):(.*)$/.exec(beforeQuery);
+  if (schemeMatch) {
+    const scheme = schemeMatch[1].toLowerCase();
+    const rest = schemeMatch[2];
+    if (scheme === 'mailto') {
+      return { scheme, host: null, confusableHost: false, pathname: rest, anchor, query, normalizedTarget: null };
+    }
+    if (!rest.startsWith('//')) {
+      return { scheme, host: null, confusableHost: false, pathname: rest, anchor, query, normalizedTarget: null };
+    }
+    const authorityAndPath = rest.slice(2);
+    const slashIndex = authorityAndPath.indexOf('/');
+    const rawAuthority = slashIndex === -1 ? authorityAndPath : authorityAndPath.slice(0, slashIndex);
+    const pathname = slashIndex === -1 ? '/' : authorityAndPath.slice(slashIndex);
+    const userinfoIndex = rawAuthority.lastIndexOf('@');
+    const hostPort = userinfoIndex === -1 ? rawAuthority : rawAuthority.slice(userinfoIndex + 1);
+    const rawHost = hostPort.startsWith('[') ? hostPort.slice(0, hostPort.indexOf(']') + 1) : hostPort.split(':')[0];
+    if (!rawHost) return null;
+    const { host, confusable } = normalizeHost(rawHost);
+    if (!/^[a-z0-9.-]+$|^\[[0-9a-f:]+\]$/i.test(host) || host.startsWith('.') || host.endsWith('.') || host.includes('..')) return null;
+    const normalizedAuthority = hostPort.replace(rawHost, host);
+    const normalizedTarget = `${scheme}://${normalizedAuthority}${pathname}${query === null ? '' : `?${query}`}${anchor === null ? '' : `#${anchor}`}`;
+    return { scheme, host, confusableHost: confusable, pathname, anchor, query, normalizedTarget };
+  }
+
+  // Protocol-relative URL
+  if (beforeQuery.startsWith('//')) {
+    const rest = beforeQuery.slice(2);
+    const slashIndex = rest.indexOf('/');
+    const rawAuthority = slashIndex === -1 ? rest : rest.slice(0, slashIndex);
+    const pathname = slashIndex === -1 ? '/' : rest.slice(slashIndex);
+    const rawHost = rawAuthority.split('@').pop()?.split(':')[0] ?? '';
+    const { host, confusable } = normalizeHost(rawHost);
+    if (!/^[a-z0-9.-]+$/i.test(host)) return null;
+    const normalizedTarget = `//${rawAuthority.replace(rawHost, host)}${pathname}${query === null ? '' : `?${query}`}${anchor === null ? '' : `#${anchor}`}`;
+    return { scheme: null, host, confusableHost: confusable, pathname, anchor, query, normalizedTarget };
+  }
+
+  // Relative or fragment-only link
+  const decodedPath = (() => {
+    try {
+      return decodeURIComponent(beforeQuery);
+    } catch {
+      return beforeQuery;
+    }
+  })();
+  return { scheme: null, host: null, confusableHost: false, pathname: decodedPath, anchor, query, normalizedTarget: null };
+}
