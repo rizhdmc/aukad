@@ -23,3 +23,13 @@ export const DEFAULT_LINK_POLICY: LinkPolicy = {
   maxDuplicatePairs: 2000,
   strict: false,
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function stringArray(value: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) return fallback;
+  return value.map((item) => item.trim().toLowerCase()).filter(Boolean);
+}
+
