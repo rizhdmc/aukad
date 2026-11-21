@@ -129,3 +129,16 @@ export function parseLinkTarget(target: string): ParsedTarget | null {
   })();
   return { scheme: null, host: null, confusableHost: false, pathname: decodedPath, anchor, query, normalizedTarget: null };
 }
+
+export interface CheckSingleOptions {
+  file: string;
+  content: string;
+  rootDir: string;
+  policy: LinkPolicy;
+  documents?: Map<string, string>;
+  availableFiles: Set<string>;
+  headingIndexCache?: Map<string, ReturnType<typeof collectHeadingAnchors>>;
+  htmlIdCache?: Map<string, Set<string>>;
+}
+
+/** Validate every link in a single Markdown document. */
