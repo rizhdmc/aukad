@@ -33,3 +33,14 @@ function stringArray(value: unknown, fallback: string[]): string[] {
   return value.map((item) => item.trim().toLowerCase()).filter(Boolean);
 }
 
+function numberInRange(value: unknown, fallback: number, min: number, max: number, file: string, field: string): number {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+    throw new ConfigError(`Link policy "${field}" must be a number between ${min} and ${max}`, {
+      code: 'config_invalid',
+      file,
+    });
+  }
+  return value;
+}
+
