@@ -44,3 +44,32 @@ function numberInRange(value: unknown, fallback: number, min: number, max: numbe
   return value;
 }
 
+export function validateLinkPolicy(raw: unknown, file: string = DEFAULT_LINK_POLICY_PATH): LinkPolicy {
+  if (!isRecord(raw)) {
+    throw new ConfigError(`Link policy "${file}" must be a JSON object`, { code: 'config_invalid', file });
+  }
+  const mode = raw.externalHostMode ?? DEFAULT_LINK_POLICY.externalHostMode;
+  if (mode !== 'allowlist' && mode !== 'blocklist') {
+    throw new ConfigError(`Link policy "externalHostMode" must be "allowlist" or "blocklist"`, { code: 'config_invalid', file });
+  }
+  const policy: LinkPolicy = {
+    version: typeof raw.version === 'number' ? raw.version : DEFAULT_LINK_POLICY.version,
+    reportPath: typeof raw.reportPath === 'string' && raw.reportPath.trim() ? raw.reportPath : DEFAULT_LINK_POLICY.reportPath,
+    allowedSchemes: stringArray(raw.allowedSchemes, DEFAULT_LINK_POLICY.allowedSchemes),
+    externalHostMode: mode,
+    allowedExternalHosts: stringArray(raw.allowedExternalHosts, DEFAULT_LINK_POLICY.allowedExternalHosts),
+    blockedExternalHosts: stringArray(raw.blockedExternalHosts, DEFAULT_LINK_POLICY.blockedExternalHosts),
+    flagConfusableHosts: typeof raw.flagConfusableHosts === 'boolean' ? raw.flagConfusableHosts : DEFAULT_LINK_POLICY.flagConfusableHosts,
+    requireEncodedAnchors: typeof raw.requireEncodedAnchors === 'boolean' ? raw.requireEncodedAnchors : DEFAULT_LINK_POLICY.requireEncodedAnchors,
+    checkAnchorExistence: typeof raw.checkAnchorExistence === 'boolean' ? raw.checkAnchorExistence : DEFAULT_LINK_POLICY.checkAnchorExistence,
+    maxAnchorLength: numberInRange(raw.maxAnchorLength, DEFAULT_LINK_POLICY.maxAnchorLength, 1, 4096, file, 'maxAnchorLength'),
+    allowedRelativeExtensions: stringArray(raw.allowedRelativeExtensions, DEFAULT_LINK_POLICY.allowedRelativeExtensions).map((ext) => ext.startsWith('.') ? ext : `.${ext}`),
+    nearDuplicateThreshold: numberInRange(raw.nearDuplicateThreshold, DEFAULT_LINK_POLICY.nearDuplicateThreshold, 0.5, 1, file, 'nearDuplicateThreshold'),
+    containmentDuplicateThreshold: numberInRange(raw.containmentDuplicateThreshold, DEFAULT_LINK_POLICY.containmentDuplicateThreshold, 0.5, 1, file, 'containmentDuplicateThreshold'),
+    shingleSize: Math.trunc(numberInRange(raw.shingleSize, DEFAULT_LINK_POLICY.shingleSize, 1, 20, file, 'shingleSize')),
+    minShinglesForNearDuplicate: Math.trunc(numberInRange(raw.minShinglesForNearDuplicate, DEFAULT_LINK_POLICY.minShinglesForNearDuplicate, 1, 1000, file, 'minShinglesForNearDuplicate')),
+    maxDuplicatePairs: Math.trunc(numberInRange(raw.maxDuplicatePairs, DEFAULT_LINK_POLICY.maxDuplicatePairs, 1, 100000, file, 'maxDuplicatePairs')),
+    strict: typeof raw.strict === 'boolean' ? raw.strict : DEFAULT_LINK_POLICY.strict,
+  };
+  return policy;
+}
