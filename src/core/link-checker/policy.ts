@@ -73,3 +73,18 @@ export function validateLinkPolicy(raw: unknown, file: string = DEFAULT_LINK_POL
   };
   return policy;
 }
+
+export function loadLinkPolicy(path: string = DEFAULT_LINK_POLICY_PATH): LinkPolicy {
+  if (!existsSync(path)) return { ...DEFAULT_LINK_POLICY };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new ConfigError(`Unable to read link policy "${path}": ${(error as Error).message}`, {
+      code: 'config_read',
+      file: path,
+      cause: error,
+    });
+  }
+  return validateLinkPolicy(raw, path);
+}
