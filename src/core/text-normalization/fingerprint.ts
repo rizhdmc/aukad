@@ -27,3 +27,13 @@ export function buildShingles(tokens: string[], size = 3): Set<string> {
   }
   return shingles;
 }
+
+export function contentShingles(input: string, options: FingerprintOptions = {}): Set<string> {
+  return buildShingles(tokenize(input, options), options.shingleSize ?? 3);
+}
+
+export interface TextSimilarity {
+  shared: number;
+  jaccard: number;
+  containment: number;
+}
