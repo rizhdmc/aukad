@@ -37,3 +37,20 @@ export interface TextSimilarity {
   jaccard: number;
   containment: number;
 }
+
+/** Compare two shingle sets using Jaccard and overlap containment. */
+export function compareShingles(a: ReadonlySet<string>, b: ReadonlySet<string>): TextSimilarity {
+  if (a.size === 0 && b.size === 0) return { shared: 0, jaccard: 1, containment: 1 };
+  if (a.size === 0 || b.size === 0) return { shared: 0, jaccard: 0, containment: 0 };
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  let shared = 0;
+  for (const item of small) {
+    if (large.has(item)) shared++;
+  }
+  const union = a.size + b.size - shared;
+  return {
+    shared,
+    jaccard: union === 0 ? 1 : shared / union,
+    containment: shared / small.size,
+  };
+}
