@@ -11,3 +11,19 @@ export function stableHash(input: string): string {
   }
   return hash.toString(16).padStart(16, '0');
 }
+
+export function textFingerprint(input: string, options: FingerprintOptions = {}): string {
+  return stableHash(normalizeForFingerprint(input, options));
+}
+
+export function buildShingles(tokens: string[], size = 3): Set<string> {
+  const shingleSize = Math.max(1, Math.floor(size));
+  if (tokens.length < shingleSize) {
+    return new Set(tokens.length > 0 ? [tokens.join('\u0001')] : []);
+  }
+  const shingles = new Set<string>();
+  for (let i = 0; i <= tokens.length - shingleSize; i++) {
+    shingles.add(tokens.slice(i, i + shingleSize).join('\u0001'));
+  }
+  return shingles;
+}
