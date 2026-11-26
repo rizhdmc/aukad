@@ -54,3 +54,7 @@ export function compareShingles(a: ReadonlySet<string>, b: ReadonlySet<string>):
     containment: shared / small.size,
   };
 }
+
+export function roundScore(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}
