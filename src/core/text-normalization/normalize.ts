@@ -1,0 +1,17 @@
+import type { NormalizeOptions, TokenizeOptions } from './types.ts';
+
+/**
+ * Unicode Mathematical Alphanumeric Symbols (U+1D400..U+1D7FF) encode look-alike
+ * ASCII letters and digits. Spam links routinely rely on these to evade naive
+ * host filtering, so map every alphabetic block back to plain ASCII.
+ */
+const MATH_UPPER_BLOCKS = [0x1d400, 0x1d434, 0x1d468, 0x1d49c, 0x1d4d0, 0x1d504, 0x1d538, 0x1d56c, 0x1d5a0, 0x1d5d4, 0x1d608, 0x1d63c, 0x1d670];
+const MATH_LOWER_BLOCKS = [0x1d41a, 0x1d44e, 0x1d482, 0x1d4b6, 0x1d4ea, 0x1d52e, 0x1d562, 0x1d596, 0x1d5ba, 0x1d5ee, 0x1d622, 0x1d656, 0x1d68a];
+const MATH_DIGIT_BLOCKS = [0x1d7ce, 0x1d7d8, 0x1d7e2, 0x1d7ec, 0x1d7f6];
+/** Mathematical script/fraktur/double-struck code points that are canonical letters, not ASCII look-alikes. */
+const MATH_EXCEPTIONS = new Set([
+  0x1d455, 0x1d49d, 0x1d4a0, 0x1d4a1, 0x1d4ad, 0x1d4ba, 0x1d4bc, 0x1d4c4, 0x1d506, 0x1d50b,
+  0x1d50c, 0x1d515, 0x1d51d, 0x1d53a, 0x1d53f, 0x1d545, 0x1d547, 0x1d548, 0x1d549, 0x1d551,
+  0x1d6a6, 0x1d7ca,
+]);
+
