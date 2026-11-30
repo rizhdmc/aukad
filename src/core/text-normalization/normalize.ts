@@ -59,3 +59,30 @@ export function normalizeForFingerprint(input: string, options: NormalizeOptions
 }
 
 /** Tokenize into CJK character n-grams and Latin/digit words for similarity comparisons. */
+export function tokenize(input: string, options: TokenizeOptions = {}): string[] {
+  const normalized = normalizeText(input, options);
+  if (!normalized) return [];
+  const bigramSize = Math.max(1, Math.min(options.cjkBigramSize ?? 2, 6));
+  const tokens: string[] = [];
+  const runs = normalized.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+|[\p{L}\p{N}]+/gu) ?? [];
+  for (const run of runs) {
+    const isCjk = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+$/u.test(run);
+    if (!isCjk || run.length <= bigramSize) {
+      tokens.push(run);
+      continue;
+    }
+    const chars = Array.from(run);
+    for (let i = 0; i <= chars.length - bigramSize; i++) {
+      tokens.push(chars.slice(i, i + bigramSize).join(''));
+    }
+  }
+  return tokens;
+}
+
+/** GitHub-style heading anchor slug for Chinese and Latin headings. */
+export function headingToAnchor(heading: string): string {
+  return normalizeText(heading)
+    .replace(/[`*_~[\](){}<>!?"'.,;:，。！？：；、“”‘’（）【】《》—…·\/\\|+=&%$#@^]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, '-');
+}
