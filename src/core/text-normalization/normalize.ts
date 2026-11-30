@@ -52,3 +52,10 @@ export function normalizeText(input: string, options: NormalizeOptions = {}): st
   const collapsed = out.replace(/\s+/g, ' ').trim();
   return options.preserveCase ? collapsed : collapsed.toLowerCase();
 }
+
+/** Strip all non-alphanumeric characters to form a stable comparison key. */
+export function normalizeForFingerprint(input: string, options: NormalizeOptions = {}): string {
+  return normalizeText(input, options).replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/** Tokenize into CJK character n-grams and Latin/digit words for similarity comparisons. */
