@@ -30,3 +30,25 @@ function mapMathAlphanumeric(code: number): string | null {
 }
 
 /** Fold fullwidth forms, confusable math symbols, invisible characters, and case. */
+export function normalizeText(input: string, options: NormalizeOptions = {}): string {
+  if (typeof input !== 'string' || input.length === 0) return '';
+  const stripCombiningMarks = options.stripCombiningMarks ?? true;
+  let out = '';
+  for (const char of input.normalize('NFKC')) {
+    const code = char.codePointAt(0) ?? 0;
+    const mapped = mapMathAlphanumeric(code);
+    if (mapped !== null) {
+      out += mapped;
+      continue;
+    }
+    if (/[\p{Mn}\p{Me}\p{Cf}\p{Cc}]/u.test(char)) {
+      // Keep common whitespace controls (tab/newline) so collapsing still works.
+      if (char === '\t' || char === '\n' || char === '\r') out += ' ';
+      continue;
+    }
+    if (stripCombiningMarks && /\p{M}/u.test(char)) continue;
+    out += char;
+  }
+  const collapsed = out.replace(/\s+/g, ' ').trim();
+  return options.preserveCase ? collapsed : collapsed.toLowerCase();
+}
