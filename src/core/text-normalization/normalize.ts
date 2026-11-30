@@ -15,3 +15,18 @@ const MATH_EXCEPTIONS = new Set([
   0x1d6a6, 0x1d7ca,
 ]);
 
+function mapMathAlphanumeric(code: number): string | null {
+  if (MATH_EXCEPTIONS.has(code)) return null;
+  for (const base of MATH_UPPER_BLOCKS) {
+    if (code >= base && code < base + 26) return String.fromCharCode(65 + (code - base));
+  }
+  for (const base of MATH_LOWER_BLOCKS) {
+    if (code >= base && code < base + 26) return String.fromCharCode(97 + (code - base));
+  }
+  for (const base of MATH_DIGIT_BLOCKS) {
+    if (code >= base && code < base + 10) return String.fromCharCode(48 + (code - base));
+  }
+  return null;
+}
+
+/** Fold fullwidth forms, confusable math symbols, invisible characters, and case. */
