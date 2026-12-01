@@ -33,3 +33,14 @@ export interface CacheValidation {
   reason: CacheInvalidationReason | null;
   message?: string;
 }
+
+/** Set of source file changes relative to a valid cache. */
+export interface IncrementalPlan {
+  unchanged: string[];
+  added: string[];
+  changed: string[];
+  removed: string[];
+  invalidationReason: CacheInvalidationReason | null;
+  fullRebuild: boolean;
+  needsRebuild: boolean;
+}
