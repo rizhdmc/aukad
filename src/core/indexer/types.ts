@@ -58,3 +58,27 @@ export interface SearchIndex {
   stats: SearchIndexStats;
 }
 
+export interface SitemapUrl {
+  loc: string;
+  lastmod: string;
+  changefreq: IndexerConfig['changefreq'];
+  priority: number;
+}
+
+export interface Sitemap {
+  urls: SitemapUrl[];
+}
+
+export interface IndexBuildOptions {
+  config?: IndexerConfig;
+  configPath?: string;
+  rootDir?: string;
+  generatedAt?: string;
+  force?: boolean;
+  cachePath?: string;
+  indexOutput?: string;
+  sitemapOutput?: string;
+  dryRun?: boolean;
+  /** Restrict documents to a validated subset (used by incremental rebuilds). */
+  documents?: IndexableDocument[];
+}
