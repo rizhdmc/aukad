@@ -41,3 +41,20 @@ export interface SearchIndexEntry {
   /** Lowercase normalized search tokens for simple client-side matching. */
   keywords: string[];
 }
+
+export interface SearchIndexStats {
+  total: number;
+  byYear: Record<string, number>;
+  byColumn: Record<string, number>;
+  bySource: Record<string, number>;
+}
+
+export interface SearchIndex {
+  version: number;
+  generatedAt: string;
+  baseUrl: string;
+  sortLocale: string;
+  entries: SearchIndexEntry[];
+  stats: SearchIndexStats;
+}
+
