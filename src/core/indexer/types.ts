@@ -15,3 +15,29 @@ export interface IndexerConfig {
 }
 
 /** A validated document record eligible for the search index. */
+export interface IndexableDocument {
+  file: string;
+  title: string;
+  year: number | null;
+  column: string;
+  topic: string;
+  source: string;
+  /** Optional document-level summary extracted from the body. */
+  excerpt?: string;
+  /** Canonical URL path including urlPrefix, e.g. /docs/2026/....html */
+  url: string;
+}
+
+export interface SearchIndexEntry {
+  id: string;
+  title: string;
+  year: number | null;
+  column: string;
+  topic: string;
+  source: string;
+  file: string;
+  url: string;
+  excerpt: string;
+  /** Lowercase normalized search tokens for simple client-side matching. */
+  keywords: string[];
+}
