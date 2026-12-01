@@ -44,3 +44,13 @@ export interface IncrementalPlan {
   fullRebuild: boolean;
   needsRebuild: boolean;
 }
+
+export interface CacheStats {
+  cached: number;
+  unchanged: number;
+  added: number;
+  changed: number;
+  removed: number;
+  fullRebuild: boolean;
+  invalidationReason: CacheInvalidationReason | null;
+}
