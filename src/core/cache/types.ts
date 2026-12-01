@@ -9,3 +9,13 @@ export interface CacheEntry {
 }
 
 /** Persistent incremental build cache. */
+export interface BuildCache {
+  version: number;
+  algorithm: 'sha256';
+  /** Digest of all options that influence generated output. */
+  inputsHash: string;
+  /** Timestamp of the last full output generation, reused on no-op builds. */
+  generatedAt?: string;
+  entries: Record<string, CacheEntry>;
+}
+
