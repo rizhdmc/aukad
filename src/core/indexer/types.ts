@@ -82,3 +82,19 @@ export interface IndexBuildOptions {
   /** Restrict documents to a validated subset (used by incremental rebuilds). */
   documents?: IndexableDocument[];
 }
+
+export interface IndexBuildResult {
+  index: SearchIndex;
+  sitemap: Sitemap;
+  indexJson: string;
+  sitemapXml: string;
+  plan: IncrementalPlan;
+  cacheStats: CacheStats;
+  outputHash: string;
+  written: boolean;
+  files: {
+    index?: string;
+    sitemap?: string;
+    cache?: string;
+  };
+}
