@@ -101,3 +101,19 @@ export function validateIndexerConfig(raw: unknown, file: string = DEFAULT_INDEX
   }
   return cfg;
 }
+
+export function loadIndexerConfig(path: string = DEFAULT_INDEXER_CONFIG_PATH): IndexerConfig {
+  const target = resolve(path);
+  if (!existsSync(target)) return { ...DEFAULT_INDEXER_CONFIG };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(target, 'utf8'));
+  } catch (error) {
+    throw new ConfigError(`Unable to read indexer config "${path}": ${(error as Error).message}`, {
+      code: 'config_read',
+      file: path,
+      cause: error,
+    });
+  }
+  return validateIndexerConfig(raw, path);
+}
