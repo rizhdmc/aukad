@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cacheVersion": 1,
+  "indexOutput": "dist/search-index.json",
+  "sitemapOutput": "dist/sitemap.xml",
+  "cachePath": "dist/.index-cache.json",
+  "baseUrl": "https://aukad.local",
+  "urlPrefix": "/docs",
+  "changefreq": "monthly",
+  "priority": 0.6,
+  "sortLocale": "zh-Hans-CN",
+  "atomicWrite": true
+}
