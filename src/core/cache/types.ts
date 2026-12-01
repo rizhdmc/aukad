@@ -19,3 +19,17 @@ export interface BuildCache {
   entries: Record<string, CacheEntry>;
 }
 
+export type CacheInvalidationReason =
+  | 'cache_missing'
+  | 'cache_unreadable'
+  | 'cache_corrupt'
+  | 'cache_version_mismatch'
+  | 'inputs_changed'
+  | 'forced';
+
+/** Result of validating a loaded cache object. */
+export interface CacheValidation {
+  cache: BuildCache | null;
+  reason: CacheInvalidationReason | null;
+  message?: string;
+}
