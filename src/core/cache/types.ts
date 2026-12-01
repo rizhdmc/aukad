@@ -1,0 +1,11 @@
+/** Per-file cached fingerprint used to detect incremental changes. */
+export interface CacheEntry {
+  /** SHA-256 hex digest of the source file bytes. */
+  hash: string;
+  /** SHA-256 hex digest of the generated search index entry. */
+  outputHash: string;
+  /** Byte size of the source file, used as a cheap sanity check. */
+  size: number;
+}
+
+/** Persistent incremental build cache. */
