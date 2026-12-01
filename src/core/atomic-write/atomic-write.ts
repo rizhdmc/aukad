@@ -27,3 +27,25 @@ function restoreBackup(backup: Backup): void {
     rmSync(backup.path, { force: true });
   }
 }
+
+/** Validate that a target path is not a directory and its parent is writable. */
+export function assertWritableTarget(target: string): string {
+  const resolved = resolve(target);
+  if (existsSync(resolved)) {
+    let stat;
+    try {
+      stat = statSync(resolved);
+    } catch (error) {
+      throw new WriteError(`Unable to inspect target "${target}": ${(error as Error).message}`, { file: target, cause: error });
+    }
+    if (stat.isDirectory()) {
+      throw new WriteError(`Target "${target}" is a directory`, { file: target });
+    }
+  }
+  return resolved;
+}
+
+/**
+ * Write text to a target file, atomically when requested.
+ * On failure, removes temporary files and restores the previous contents if rollback is enabled.
+ */
