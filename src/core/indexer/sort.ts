@@ -23,3 +23,10 @@ function createCollator(locale: string): Intl.Collator | null {
     }
   }
 }
+
+/** Deterministically compare non-ASCII strings using Intl.Collator with a code point fallback. */
+export function compareTitles(a: string, b: string, locale: string = 'zh-Hans-CN'): number {
+  const collator = createCollator(locale);
+  const result = collator ? collator.compare(a, b) : compareCodePoints(a, b);
+  return result !== 0 ? result : compareCodePoints(a, b);
+}
