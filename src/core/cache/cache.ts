@@ -177,3 +177,47 @@ export function planIncrementalBuild(
     needsRebuild: added.length > 0 || changed.length > 0 || removed.length > 0 || fullRebuild,
   };
 }
+
+/** Merge newly computed entries into the cache, dropping removed files. */
+export function updateCache(
+  cache: BuildCache | null,
+  inputsHash: string,
+  validFiles: ReadonlySet<string>,
+  updates: ReadonlyMap<string, CacheEntry>,
+  options: { generatedAt?: string; version?: number } = {},
+): BuildCache {
+  const version = options.version ?? DEFAULT_CACHE_VERSION;
+  const entries: Record<string, CacheEntry> = {};
+  if (cache !== null && cache.version === version && cache.inputsHash === inputsHash) {
+    for (const [file, entry] of Object.entries(cache.entries)) {
+      if (validFiles.has(file)) entries[file] = entry;
+    }
+  }
+  for (const [file, entry] of updates) {
+    entries[file] = entry;
+  }
+  const generatedAt = options.generatedAt ?? cache?.generatedAt;
+  return {
+    version,
+    algorithm: 'sha256',
+    inputsHash,
+    ...(generatedAt === undefined ? {} : { generatedAt }),
+    entries,
+  };
+}
+
+export function cacheStats(plan: IncrementalPlan): CacheStats {
+  return {
+    cached: plan.unchanged.length,
+    unchanged: plan.unchanged.length,
+    added: plan.added.length,
+    changed: plan.changed.length,
+    removed: plan.removed.length,
+    fullRebuild: plan.fullRebuild,
+    invalidationReason: plan.invalidationReason,
+  };
+}
+
+function comparePaths(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
