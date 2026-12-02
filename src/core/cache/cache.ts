@@ -22,3 +22,70 @@ function isSafeCacheKey(key: string): boolean {
 }
 
 /** Validate a parsed cache object, returning null plus a reason when invalid. */
+export function validateCache(
+  raw: unknown,
+  expectedVersion: number = DEFAULT_CACHE_VERSION,
+): CacheValidation {
+  if (!isRecord(raw)) {
+    return { cache: null, reason: 'cache_corrupt', message: 'Cache root must be a JSON object' };
+  }
+  if (raw.version !== expectedVersion) {
+    return {
+      cache: null,
+      reason: 'cache_version_mismatch',
+      message: `Cache version ${String(raw.version)} does not match expected ${expectedVersion}`,
+    };
+  }
+  if (raw.algorithm !== 'sha256') {
+    return { cache: null, reason: 'cache_corrupt', message: 'Unsupported cache algorithm' };
+  }
+  if (!isSha256Hex(raw.inputsHash)) {
+    return { cache: null, reason: 'cache_corrupt', message: 'Invalid or missing inputsHash' };
+  }
+  if (!isRecord(raw.entries)) {
+    return { cache: null, reason: 'cache_corrupt', message: 'Cache entries must be an object' };
+  }
+  const entries: Record<string, CacheEntry> = {};
+  for (const [key, value] of Object.entries(raw.entries)) {
+    if (!isSafeCacheKey(key) || !isRecord(value)) {
+      return { cache: null, reason: 'cache_corrupt', message: `Invalid cache entry "${key}"` };
+    }
+    if (!isSha256Hex(value.hash) || !isSha256Hex(value.outputHash)) {
+      return { cache: null, reason: 'cache_corrupt', message: `Invalid digest in cache entry "${key}"` };
+    }
+    if (typeof value.size !== 'number' || !Number.isInteger(value.size) || value.size < 0) {
+      return { cache: null, reason: 'cache_corrupt', message: `Invalid size in cache entry "${key}"` };
+    }
+    entries[key] = { hash: value.hash, outputHash: value.outputHash, size: value.size };
+  }
+  const generatedAt = typeof raw.generatedAt === 'string' && raw.generatedAt.length > 0 ? raw.generatedAt : undefined;
+  return {
+    cache: {
+      version: expectedVersion,
+      algorithm: 'sha256',
+      inputsHash: raw.inputsHash,
+      entries,
+      ...(generatedAt === undefined ? {} : { generatedAt }),
+    },
+    reason: null,
+  };
+}
+
+/** Load and validate a cache file; missing or unreadable files trigger invalidation. */
+export function loadCache(path: string, expectedVersion: number = DEFAULT_CACHE_VERSION): CacheValidation {
+  const target = resolve(path);
+  if (!existsSync(target)) {
+    return { cache: null, reason: 'cache_missing', message: `Cache not found: ${path}` };
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(target, 'utf8'));
+  } catch (error) {
+    return {
+      cache: null,
+      reason: 'cache_unreadable',
+      message: `Unable to read cache "${path}": ${(error as Error).message}`,
+    };
+  }
+  return validateCache(raw, expectedVersion);
+}
