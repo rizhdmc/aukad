@@ -110,3 +110,37 @@ export function atomicWriteText(
     throw new WriteError(message, { file: targetPath, cause: error });
   }
 }
+
+/** Execute a multi-file write transaction, rolling back all modified files on failure. */
+export function atomicWriteBatch(
+  files: ReadonlyMap<string, string>,
+  options: AtomicWriteOptions = {},
+): AtomicWriteResult[] {
+  const backups: Backup[] = [];
+  const written: string[] = [];
+  const results: AtomicWriteResult[] = [];
+  const ordered = [...files.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+
+  try {
+    for (const [path, content] of ordered) {
+      const target = assertWritableTarget(path);
+      const backup = createBackup(target);
+      backups.push(backup);
+      const result = atomicWriteText(target, content, { ...options, rollback: false });
+      written.push(target);
+      results.push(result);
+    }
+    return results;
+  } catch (error) {
+    for (let i = written.length - 1; i >= 0; i--) {
+      try {
+        restoreBackup(backups[i]);
+      } catch {
+        // Best-effort rollback for earlier files.
+      }
+    }
+    throw error instanceof WriteError
+      ? error
+      : new WriteError(`Atomic batch write failed: ${(error as Error).message}`, { cause: error });
+  }
+}
