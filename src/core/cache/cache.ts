@@ -131,3 +131,49 @@ export function computeInputsHash(options: Record<string, unknown>): string {
   const stable = JSON.stringify(options, Object.keys(options).sort());
   return hashString(stable);
 }
+
+/** Compare current source hashes against a validated cache to plan an incremental build. */
+export function planIncrementalBuild(
+  current: ReadonlyMap<string, { hash: string; size: number }>,
+  cache: BuildCache | null,
+  inputsHash: string,
+  options: { invalidationReason?: CacheInvalidationReason | null; force?: boolean } = {},
+): IncrementalPlan {
+  const forced = options.force === true;
+  const invalidationReason: CacheInvalidationReason | null = forced
+    ? 'forced'
+    : options.invalidationReason ?? (cache === null ? 'cache_missing' : null);
+  const validCache = forced || cache === null || options.invalidationReason != null ? null : cache;
+  const configMismatch = validCache !== null && validCache.inputsHash !== inputsHash;
+  const effectiveReason: CacheInvalidationReason | null =
+    invalidationReason ?? (configMismatch ? 'inputs_changed' : null);
+  const entries = effectiveReason === null && validCache !== null ? validCache.entries : {};
+  const fullRebuild = effectiveReason !== null;
+
+  const unchanged: string[] = [];
+  const added: string[] = [];
+  const changed: string[] = [];
+  for (const [file, info] of [...current.entries()].sort(([a], [b]) => comparePaths(a, b))) {
+    const cached = entries[file];
+    if (!cached) {
+      added.push(file);
+    } else if (cached.hash === info.hash && cached.size === info.size) {
+      unchanged.push(file);
+    } else {
+      changed.push(file);
+    }
+  }
+  const removed = Object.keys(entries)
+    .filter((file) => !current.has(file))
+    .sort(comparePaths);
+
+  return {
+    unchanged,
+    added,
+    changed,
+    removed,
+    invalidationReason: effectiveReason,
+    fullRebuild,
+    needsRebuild: added.length > 0 || changed.length > 0 || removed.length > 0 || fullRebuild,
+  };
+}
