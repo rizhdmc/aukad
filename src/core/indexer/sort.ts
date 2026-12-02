@@ -11,3 +11,15 @@ export function compareCodePoints(a: string, b: string): number {
   }
   return left.length - right.length;
 }
+
+function createCollator(locale: string): Intl.Collator | null {
+  try {
+    return new Intl.Collator(locale, { sensitivity: 'variant', numeric: false });
+  } catch {
+    try {
+      return new Intl.Collator(FALLBACK_LOCALE);
+    } catch {
+      return null;
+    }
+  }
+}
