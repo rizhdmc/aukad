@@ -49,3 +49,64 @@ export function assertWritableTarget(target: string): string {
  * Write text to a target file, atomically when requested.
  * On failure, removes temporary files and restores the previous contents if rollback is enabled.
  */
+export function atomicWriteText(
+  targetPath: string,
+  content: string,
+  options: AtomicWriteOptions = {},
+): AtomicWriteResult {
+  const target = assertWritableTarget(targetPath);
+  const atomic = options.atomic !== false;
+  const rollback = options.rollback !== false;
+  const payload = options.trailingNewline === false ? content : content.endsWith('\n') ? content : `${content}\n`;
+  const tempPath = atomic ? `${target}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp` : undefined;
+  let backup: Backup | null = null;
+  let backupCreated = false;
+
+  try {
+    mkdirSync(dirname(target), { recursive: true });
+    if (!atomic) {
+      if (rollback) {
+        backup = createBackup(target);
+        backupCreated = backup.data !== null;
+      }
+      writeFileSync(target, payload, 'utf8');
+      return { path: target, bytes: Buffer.byteLength(payload, 'utf8'), rolledBack: false, backupCreated };
+    }
+
+    writeFileSync(tempPath!, payload, 'utf8');
+    try {
+      if (rollback) {
+        backup = createBackup(target);
+        backupCreated = backup.data !== null;
+      }
+      renameSync(tempPath!, target);
+    } catch (error) {
+      if (backup !== null && rollback) restoreBackup(backup);
+      throw error;
+    }
+    return {
+      path: target,
+      bytes: Buffer.byteLength(payload, 'utf8'),
+      tempPath,
+      rolledBack: false,
+      backupCreated,
+    };
+  } catch (error) {
+    if (tempPath !== undefined && existsSync(tempPath)) {
+      try {
+        rmSync(tempPath, { force: true });
+      } catch {
+        // Preserve the original error; best-effort temp cleanup.
+      }
+    }
+    if (backup !== null && rollback && !existsSync(target)) {
+      try {
+        restoreBackup(backup);
+      } catch {
+        // Preserve the original error; best-effort restore.
+      }
+    }
+    const message = `Unable to write "${targetPath}": ${(error as Error).message}`;
+    throw new WriteError(message, { file: targetPath, cause: error });
+  }
+}
