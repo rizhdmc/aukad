@@ -23,3 +23,28 @@ export function cleanupFixtures(): void {
   }
 }
 
+export function writeFixture(dir: string, relativePath: string, content: string | Buffer): string {
+  const target = join(dir, relativePath.replace(/[\\/]/g, '/'));
+  const normalized = relativePath.replace(/\\/g, '/');
+  const slash = normalized.lastIndexOf('/');
+  if (slash > 0) {
+    mkdirSync(join(dir, normalized.slice(0, slash)), { recursive: true });
+  }
+  writeFileSync(target, content);
+  return target;
+}
+
+export const DEFAULT_RULES: ContentRules = {
+  version: 1,
+  rootDir: '.',
+  outputPath: 'content-manifest.json',
+  fileExtension: '.md',
+  filename: {
+    columnSeparator: '：',
+    sourceSeparator: '-',
+    yearDigits: 4,
+    minYear: 2000,
+    maxYear: 2100,
+  },
+  strict: false,
+};
