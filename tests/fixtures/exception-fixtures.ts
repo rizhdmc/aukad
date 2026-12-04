@@ -48,3 +48,28 @@ export const DEFAULT_RULES: ContentRules = {
   },
   strict: false,
 };
+
+export function loadProjectSchema(): ContentSchema {
+  return loadSchema(DEFAULT_SCHEMA_PATH);
+}
+
+export function minimalFrontmatter(overrides: Record<string, string> = {}): string {
+  const fields: Record<string, string> = {
+    title: '测试文档',
+    year: '2026',
+    section: '百科全解',
+    source: '测试来源',
+    slug: '2026-百科全解-测试文档-01234567',
+    canonical_path: 'content/2026/2026-百科全解-测试文档-01234567.md',
+    status: 'published',
+    ...overrides,
+  };
+  const lines = ['---'];
+  for (const [key, value] of Object.entries(fields)) lines.push(`${key}: ${JSON.stringify(value)}`);
+  lines.push('---', '', '正文内容。', '');
+  return lines.join('\n');
+}
+
+export const VALID_POLICY: LinkPolicy = { ...DEFAULT_LINK_POLICY };
+
+/** Malformed filename variants for inventory / parser regression tests. */
