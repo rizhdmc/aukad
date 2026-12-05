@@ -73,3 +73,28 @@ export function minimalFrontmatter(overrides: Record<string, string> = {}): stri
 export const VALID_POLICY: LinkPolicy = { ...DEFAULT_LINK_POLICY };
 
 /** Malformed filename variants for inventory / parser regression tests. */
+export const MALFORMED_FILENAMES = [
+  'README.md',
+  '2026百科全解：主题-来源.txt',
+  '2026百科全解：-来源.md',
+  '2026百科全解：主题-.md',
+  '2026：主题-来源.md',
+  '2026百科全解：主题来源.md',
+  '   .md',
+] as const;
+
+/** Invalid UTF-8 byte sequence (0xFF 0xFE) embedded in an otherwise valid document. */
+export function invalidUtf8Document(): Buffer {
+  return Buffer.concat([
+    Buffer.from(minimalFrontmatter(), 'utf8'),
+    Buffer.from([0xff, 0xfe, 0x80]),
+    Buffer.from('\n', 'utf8'),
+  ]);
+}
+
+/** UTF-8 BOM prefixed document fixture. */
+export function bomDocument(): Buffer {
+  return Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(minimalFrontmatter(), 'utf8')]);
+}
+
+/** Duplicate slug/canonical_path pairs used by boundary validation tests. */
