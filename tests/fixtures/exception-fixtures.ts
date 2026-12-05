@@ -98,3 +98,29 @@ export function bomDocument(): Buffer {
 }
 
 /** Duplicate slug/canonical_path pairs used by boundary validation tests. */
+export function duplicateSlugDocuments(): Array<{ file: string; content: string }> {
+  const shared = minimalFrontmatter();
+  return [
+    { file: 'content/2026/a.md', content: shared },
+    { file: 'content/2026/b.md', content: shared.replace('测试文档', '另一文档') },
+  ];
+}
+
+/** Chinese URL and anchor fixtures covering percent-encoding checks. */
+export const CHINESE_URL_CASES = {
+  encodedAnchor: 'https://example.com/docs#%E4%B8%AD%E6%96%87%E6%A0%87%E9%A2%98',
+  unencodedAnchor: 'https://example.com/docs#中文标题',
+  malformedAnchor: 'https://example.com/docs#%E4%B8%AD%E6%96%87%ZZ',
+  encodedPath: 'https://example.com/%E7%99%BE%E7%A7%91%E5%85%A8%E8%A7%A3',
+  confusableHost: 'https://example。com/docs',
+} as const;
+
+/** Path traversal payloads rejected by path utils and link checker. */
+export const PATH_TRAVERSAL_CASES = [
+  '../outside.md',
+  'content/../../outside.md',
+  '/etc/passwd',
+  'C:\\Windows\\system32\\config.md',
+  'content/..\\..\\outside.md',
+  'content/a\0b.md',
+] as const;
