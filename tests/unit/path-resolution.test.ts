@@ -49,3 +49,22 @@ const sampleMap = {
   byLegacyPath: { [legacy]: `content/2026/${slug}.md` },
   byNewPath: { [`content/2026/${slug}.md`]: legacy },
 };
+
+describe('slug utilities', () => {
+  it('normalizes Unicode text and falls back to untitled', () => {
+    assert.equal(slugify('  Hello Ｗorld!! '), 'hello-world');
+    assert.equal(slugify('!!!'), 'untitled');
+    assert.equal(slugify('一二三四五六', 3), '一二三');
+  });
+
+  it('builds and parses canonical slugs with deterministic hash', () => {
+    const built = buildContentSlug({ year: 2026, column: '财经分析', topic: '安盈彩票官方免费版' }, legacy);
+    assert.equal(built, slug);
+    assert.deepEqual(parseContentSlug(built), { year: 2026, hash: shortHash(legacy) });
+    assert.equal(parseContentSlug('invalid-slug'), null);
+    assert.equal(shortHash(legacy), shortHash(legacy));
+    assert.throws(() => shortHash(legacy, 0), RangeError);
+    assert.throws(() => shortHash(legacy, 65), RangeError);
+    assert.throws(() => buildContentSlug({ year: -1, column: 'a', topic: 'b' }, legacy), RangeError);
+  });
+});
