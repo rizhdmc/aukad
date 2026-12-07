@@ -68,3 +68,24 @@ describe('slug utilities', () => {
     assert.throws(() => buildContentSlug({ year: -1, column: 'a', topic: 'b' }, legacy), RangeError);
   });
 });
+
+describe('relative path safety', () => {
+  it('normalizes safe relative paths and rejects traversal payloads', () => {
+    assert.equal(normalizeRelativePath('content/2026/a.md'), 'content/2026/a.md');
+    assert.equal(normalizeRelativePath('content\\2026\\a.md'), 'content/2026/a.md');
+    assert.equal(normalizeRelativePath('./content//a.md'), 'content/a.md');
+    assert.equal(normalizeRelativePath(''), null);
+    for (const payload of PATH_TRAVERSAL_CASES) {
+      assert.equal(normalizeRelativePath(payload), null, payload);
+      assert.throws(() => assertSafeRelativePath(payload), /Unsafe or invalid relative path/, payload);
+    }
+  });
+
+  it('confines resolved paths to the root directory', () => {
+    const root = '/tmp/aukad-root-test';
+    assert.equal(resolveWithinRoot(root, 'content/a.md'), '/tmp/aukad-root-test/content/a.md');
+    assert.throws(() => resolveWithinRoot(root, '../escape.md'), /traversal|Unsafe/i);
+    assert.throws(() => assertPipelineRelativePath('../escape.md'), /traversal|Unsafe/i);
+    assert.throws(() => assertSafeOutputPath('/etc/passwd'), /Unsafe|absolute/i);
+  });
+});
