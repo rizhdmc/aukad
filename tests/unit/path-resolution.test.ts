@@ -89,3 +89,46 @@ describe('relative path safety', () => {
     assert.throws(() => assertSafeOutputPath('/etc/passwd'), /Unsafe|absolute/i);
   });
 });
+
+describe('migration map and path resolution', () => {
+  const map = validateMigrationMap(sampleMap);
+
+  it('rebuilds lookup maps and rejects duplicate or unsafe entries', () => {
+    assert.equal(map.count, 1);
+    assert.equal(map.byLegacyPath[legacy], `content/2026/${slug}.md`);
+    assert.equal(verifiesSlugHash(map.entries[0]), true);
+    assert.deepEqual(listYears(map), [2026]);
+    assert.equal(listByYear(map, 2026).length, 1);
+    assert.throws(() => validateMigrationMap({ entries: [sampleMap.entries[0], sampleMap.entries[0]] }), /Duplicate legacyPath/);
+    assert.throws(() => validateMigrationMap({
+      ...sampleMap,
+      entries: [{ ...sampleMap.entries[0], newPath: '../escape.md' }],
+    }), /unsafe path/);
+    assert.throws(() => validateMigrationMap({ entries: 'not-array' }), TypeError);
+    assert.throws(() => loadMigrationMap('no-map.json'), /Unable to read migration map/);
+  });
+
+  it('resolves legacy, canonical and convention paths', () => {
+    const fromLegacy = resolveContentPath(legacy, map);
+    assert.equal(fromLegacy.ok, true);
+    assert.equal(fromLegacy.kind, 'legacy');
+    assert.equal(fromLegacy.year, 2026);
+    assert.equal(getNewPath(legacy, map), `content/2026/${slug}.md`);
+    assert.equal(getLegacyPath(`content/2026/${slug}.md`, map), legacy);
+
+    assert.equal(resolveCanonicalPath(`content/2026/${slug}.md`, map).kind, 'canonical');
+    assert.equal(resolveLegacyPath(legacy, map).kind, 'legacy');
+    assert.equal(resolveLegacyPath('missing.md', map).error?.code, 'not_found');
+
+    const convention = resolveContentPath('content/2026/2026-手动新建-测试-abcdef12.md', map);
+    assert.equal(convention.ok, true);
+    assert.equal(convention.kind, 'convention');
+  });
+
+  it('returns structured errors for empty, unsafe, wrong-extension and missing paths', () => {
+    assert.equal(resolveContentPath('', map).error?.code, 'invalid_path');
+    assert.equal(resolveContentPath('../outside.md', map).error?.code, 'unsafe_path');
+    assert.equal(resolveContentPath('2026专栏：主题-来源.txt', map).error?.code, 'invalid_extension');
+    assert.equal(resolveContentPath('2026专栏：未知-来源.md', map).error?.code, 'not_found');
+  });
+});
