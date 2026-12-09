@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "description": "零依赖静态检查与格式化约定（供 scripts/quality-gate/ 使用）",
+  "include": ["src/**/*.ts", "scripts/**/*.mjs"],
+  "exclude": ["node_modules/**", ".git/**", "dist/**"],
+  "format": {
+    "indent": 2,
+    "lineEnding": "lf",
+    "finalNewline": true,
+    "maxLineLength": 140,
+    "trimTrailingWhitespace": true,
+    "quotes": "single",
+    "semicolons": true
+  },
+  "rules": {
+    "noTabs": "error",
+    "noTrailingWhitespace": "error",
+    "noCrlf": "error",
+    "requireFinalNewline": "error",
+    "maxLineLength": "warn",
+    "noConsoleLog": "error",
+    "noDebugger": "error",
+    "noUnusedImports": "error",
+    "requireExplicitImportExtension": "error"
+  },
+  "markdownFormat": {
+    "lineEnding": "lf",
+    "finalNewline": true,
+    "trimTrailingWhitespace": true
+  }
+}
