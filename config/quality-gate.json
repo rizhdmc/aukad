@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "coverage": {
+    "lines": 75,
+    "functions": 75,
+    "branches": 65
+  },
+  "lint": {
+    "config": "config/lint.json",
+    "maxIssues": 0
+  },
+  "documentation": {
+    "requiredFiles": [
+      "README.md",
+      "CHANGELOG.md",
+      "docs/architecture.md",
+      "docs/contributing.md",
+      "docs/troubleshooting.md",
+      "docs/release-notes.md"
+    ],
+    "requiredReadmeSections": [
+      "## 环境要求",
+      "## 安装",
+      "## 目录结构",
+      "## CLI 参数",
+      "## 内容贡献规范",
+      "## 故障排查"
+    ]
+  },
+  "rootCleanup": {
+    "allowedRootMarkdown": ["README.md", "CHANGELOG.md"]
+  },
+  "checks": {
+    "syntax": true,
+    "configs": true,
+    "tests": true,
+    "coverage": true,
+    "lint": true,
+    "docs": true,
+    "rootCleanup": true
+  }
+}
