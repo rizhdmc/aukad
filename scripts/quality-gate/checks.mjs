@@ -15,3 +15,17 @@ export function checkSyntax(rootDir) {
   }
   return { ok: failures.length === 0, filesChecked: files.length, failures };
 }
+
+/** Validate all JSON configuration files in config/. */
+export function checkConfigs(rootDir) {
+  const files = walk(rootDir, 'config', /\.json$/);
+  const failures = [];
+  for (const file of files) {
+    try {
+      JSON.parse(readFileSync(file, 'utf8'));
+    } catch (error) {
+      failures.push({ file: relative(rootDir, file), message: (error).message });
+    }
+  }
+  return { ok: failures.length === 0, filesChecked: files.length, failures };
+}
