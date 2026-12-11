@@ -29,3 +29,19 @@ export function checkConfigs(rootDir) {
   }
   return { ok: failures.length === 0, filesChecked: files.length, failures };
 }
+
+/** Verify required documentation files and README sections exist. */
+export function checkDocs(rootDir, docConfig) {
+  const failures = [];
+  for (const file of docConfig.requiredFiles ?? []) {
+    if (!existsSync(join(rootDir, file))) failures.push({ file, message: 'Required documentation file is missing' });
+  }
+  const readmePath = join(rootDir, 'README.md');
+  if (existsSync(readmePath)) {
+    const readme = readFileSync(readmePath, 'utf8');
+    for (const section of docConfig.requiredReadmeSections ?? []) {
+      if (!readme.includes(section)) failures.push({ file: 'README.md', message: `Missing section: ${section}` });
+    }
+  }
+  return { ok: failures.length === 0, failures };
+}
