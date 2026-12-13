@@ -45,3 +45,17 @@ export function checkDocs(rootDir, docConfig) {
   }
   return { ok: failures.length === 0, failures };
 }
+
+/** Ensure no deprecated legacy Markdown files remain in the repository root. */
+export function checkRootCleanup(rootDir, cleanupConfig) {
+  const allowed = new Set(cleanupConfig.allowedRootMarkdown ?? ['README.md', 'CHANGELOG.md']);
+  const entries = readdirSync(rootDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.md'))
+    .map((entry) => entry.name);
+  const unexpected = entries.filter((name) => !allowed.has(name));
+  return {
+    ok: unexpected.length === 0,
+    unexpected,
+    failures: unexpected.map((file) => ({ file, message: 'Deprecated root Markdown file should be removed or archived' })),
+  };
+}
