@@ -59,3 +59,18 @@ export function checkRootCleanup(rootDir, cleanupConfig) {
     failures: unexpected.map((file) => ({ file, message: 'Deprecated root Markdown file should be removed or archived' })),
   };
 }
+
+function walk(rootDir, subDir, pattern) {
+  const base = join(rootDir, subDir);
+  if (!existsSync(base)) return [];
+  const results = [];
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) visit(full);
+      else if (entry.isFile() && pattern.test(entry.name)) results.push(full);
+    }
+  };
+  visit(base);
+  return results.sort();
+}
