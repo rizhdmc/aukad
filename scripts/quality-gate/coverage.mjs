@@ -36,3 +36,17 @@ export function parseCoverageTable(text) {
   }
   return Object.keys(metrics).length > 0 ? metrics : null;
 }
+
+/** Evaluate coverage thresholds against measured percentage metrics. */
+export function checkThresholds(metrics, thresholds) {
+  const failures = [];
+  for (const [metric, minimum] of Object.entries(thresholds)) {
+    const actual = metrics?.[metric];
+    if (typeof actual !== 'number' || Number.isNaN(actual)) {
+      failures.push({ metric, minimum, actual: null, message: `Unable to measure ${metric} coverage` });
+    } else if (actual < minimum) {
+      failures.push({ metric, minimum, actual, message: `${metric} coverage ${actual}% is below threshold ${minimum}%` });
+    }
+  }
+  return { ok: failures.length === 0, failures };
+}
