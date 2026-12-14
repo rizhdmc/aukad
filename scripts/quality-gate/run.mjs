@@ -51,3 +51,23 @@ export function runQualityGate(rootDir = DEFAULT_ROOT, config = loadQualityConfi
 
   return report;
 }
+
+/** Render a concise human-readable summary of a gate report. */
+export function formatReport(report) {
+  const lines = [`Quality gate: ${report.ok ? 'PASS' : 'FAIL'} (${Object.keys(report.checks).length} checks)`];
+  for (const [name, result] of Object.entries(report.checks)) {
+    lines.push(`  ${result.ok ? 'PASS' : 'FAIL'} ${name}`);
+    if (name === 'coverage' && result.metrics) {
+      const metrics = Object.entries(result.metrics).map(([k, v]) => `${k}=${v ?? 'n/a'}%`).join(' ');
+      lines.push(`       ${metrics}`);
+    }
+    for (const failure of result.failures ?? []) {
+      const location = failure.file ? `${failure.file}:` : '';
+      lines.push(`       - ${location}${failure.message}`);
+    }
+    if (!result.ok && result.output) {
+      lines.push(...result.output.split('\n').slice(-8).map((line) => `       ${line}`));
+    }
+  }
+  return lines.join('\n');
+}
