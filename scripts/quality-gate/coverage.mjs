@@ -50,3 +50,22 @@ export function checkThresholds(metrics, thresholds) {
   }
   return { ok: failures.length === 0, failures };
 }
+
+/** Run the unit test suite with Node's built-in coverage instrumentation. */
+export function measureCoverage(rootDir, thresholds, testArgs = ['tests/*.test.ts']) {
+  const result = spawnSync('node', ['--test', '--experimental-test-coverage', ...testArgs], {
+    cwd: rootDir,
+    encoding: 'utf8',
+    timeout: 120000,
+  });
+  const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+  const metrics = parseCoverageTable(output);
+  const thresholdResult = checkThresholds(metrics, thresholds);
+  return {
+    ok: result.status === 0 && thresholdResult.ok,
+    testExitCode: result.status,
+    metrics,
+    failures: thresholdResult.failures,
+    output: result.status === 0 ? '' : output.split('\n').map(cleanLine).slice(-20).join('\n'),
+  };
+}
