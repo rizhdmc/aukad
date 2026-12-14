@@ -80,3 +80,7 @@ function main() {
   process.stdout.write(formatReport(report) + '\n');
   process.exitCode = report.ok ? 0 : 1;
 }
+
+if (process.argv[1] && process.argv[1].endsWith('run.mjs')) {
+  main();
+}
