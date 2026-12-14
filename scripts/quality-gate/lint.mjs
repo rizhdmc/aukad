@@ -149,3 +149,21 @@ function checkText(rel, text, config) {
   }
   return issues;
 }
+
+/** Run configured lint rules against all matched sources. */
+export function runLint(rootDir, config, maxIssues = 0) {
+  const sources = collectSources(rootDir, config);
+  const issues = [];
+  for (const { rel, file } of sources) {
+    issues.push(...checkText(rel, readFileSync(file, 'utf8'), config));
+  }
+  const errors = issues.filter((issue) => issue.severity === 'error');
+  const warnings = issues.filter((issue) => issue.severity === 'warn');
+  return {
+    ok: errors.length === 0 && issues.length <= maxIssues,
+    filesChecked: sources.length,
+    errorCount: errors.length,
+    warningCount: warnings.length,
+    issues,
+  };
+}
