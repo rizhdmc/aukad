@@ -71,3 +71,12 @@ export function formatReport(report) {
   }
   return lines.join('\n');
 }
+
+function main() {
+  const args = process.argv.slice(2);
+  const rootDir = args.includes('--root') ? resolve(args[args.indexOf('--root') + 1] ?? '.') : DEFAULT_ROOT;
+  const config = loadQualityConfig(rootDir);
+  const report = runQualityGate(rootDir, config);
+  process.stdout.write(formatReport(report) + '\n');
+  process.exitCode = report.ok ? 0 : 1;
+}
