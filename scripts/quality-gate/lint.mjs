@@ -61,3 +61,91 @@ export function collectSources(rootDir, config) {
   return files.sort((a, b) => a.rel.localeCompare(b.rel));
 }
 
+function checkText(rel, text, config) {
+  const issues = [];
+  const rules = config.rules ?? {};
+  const fmt = config.format ?? {};
+  const lines = text.split('\n');
+  const hasFinalNewline = text.endsWith('\n');
+  const effectiveLines = hasFinalNewline ? lines.slice(0, -1) : lines;
+
+  if (rules.noCrlf !== 'off' && text.includes('\r')) {
+    issues.push({ file: rel, line: 0, rule: 'noCrlf', severity: 'error', message: 'CRLF line endings detected (expected LF)' });
+  }
+  if (rules.noTabs !== 'off') {
+    effectiveLines.forEach((line, idx) => {
+      if (line.includes('\t')) {
+        issues.push({ file: rel, line: idx + 1, rule: 'noTabs', severity: 'error', message: 'Tab character detected' });
+      }
+    });
+  }
+  if (rules.noTrailingWhitespace !== 'off') {
+    effectiveLines.forEach((line, idx) => {
+      if (/[ \t]+$/.test(line)) {
+        issues.push({ file: rel, line: idx + 1, rule: 'noTrailingWhitespace', severity: 'error', message: 'Trailing whitespace' });
+      }
+    });
+  }
+  if (rules.requireFinalNewline !== 'off' && !hasFinalNewline) {
+    issues.push({ file: rel, line: effectiveLines.length, rule: 'requireFinalNewline', severity: 'error', message: 'Missing final newline' });
+  }
+  if (rules.maxLineLength !== 'off' && typeof fmt.maxLineLength === 'number') {
+    effectiveLines.forEach((line, idx) => {
+      if (line.length > fmt.maxLineLength) {
+        issues.push({
+          file: rel,
+          line: idx + 1,
+          rule: 'maxLineLength',
+          severity: 'warn',
+          message: `Line length ${line.length} exceeds ${fmt.maxLineLength}`,
+        });
+      }
+    });
+  }
+  if (rules.noConsoleLog !== 'off') {
+    effectiveLines.forEach((line, idx) => {
+      if (/\bconsole\.log\s*\(/.test(line)) {
+        issues.push({ file: rel, line: idx + 1, rule: 'noConsoleLog', severity: 'error', message: 'Use process.stdout.write instead of console.log' });
+      }
+    });
+  }
+  if (rules.noDebugger !== 'off') {
+    effectiveLines.forEach((line, idx) => {
+      if (/^\s*debugger\b/.test(line)) {
+        issues.push({ file: rel, line: idx + 1, rule: 'noDebugger', severity: 'error', message: 'debugger statement is not allowed' });
+      }
+    });
+  }
+  if (rules.requireExplicitImportExtension !== 'off') {
+    effectiveLines.forEach((line, idx) => {
+      if (/^\s*import\s+.*from\s+['"]\.\.?\/[^'"]+['"]/.test(line) && !/['"]\.\.?\/[^'"]+\.(?:ts|mjs|js|json)['"]/.test(line)) {
+        issues.push({ file: rel, line: idx + 1, rule: 'requireExplicitImportExtension', severity: 'error', message: 'Relative import must include an explicit file extension' });
+      }
+    });
+  }
+  if (rules.noUnusedImports !== 'off') {
+    const importRe = /^import\s+(?:type\s+)?([\s\S]*?)\s+from\s+['"][^'"]+['"];?/gm;
+    const body = text.replace(importRe, '');
+    for (const match of text.matchAll(importRe)) {
+      const clause = match[1];
+      const named = clause.match(/\{([^}]*)\}/);
+      const names = [];
+      if (named) {
+        for (const part of named[1].split(',')) {
+          const trimmed = part.trim().replace(/^type\s+/, '');
+          const alias = trimmed.split(/\s+as\s+/).pop().trim();
+          if (alias) names.push(alias);
+        }
+      }
+      const defaultMatch = clause.replace(/\{[^}]*\}/, '').replace(/,\s*/g, '').trim();
+      if (defaultMatch && /^[A-Za-z_$][\w$]*$/.test(defaultMatch)) names.push(defaultMatch);
+      for (const name of names) {
+        if (!new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(body)) {
+          const lineNo = text.slice(0, match.index).split('\n').length;
+          issues.push({ file: rel, line: lineNo, rule: 'noUnusedImports', severity: 'error', message: `Unused import "${name}"` });
+        }
+      }
+    }
+  }
+  return issues;
+}
